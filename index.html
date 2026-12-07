@@ -405,11 +405,14 @@ SUPABASE_ANON_KEY:
 'sb_publishable_6YSCfeG6uztEWmRoeBsC2Q_LaY9GPGl'
 };
 
+alert(typeof window.supabase);
+
 const supabase =
 window.supabase.createClient(
 CONFIG.SUPABASE_URL,
 CONFIG.SUPABASE_ANON_KEY
 );
+
 
 async function testConnection(){
 
