@@ -78,7 +78,8 @@ font-size:14px;
 
 <div class="info">
 <span>Level 1</span>
-<span>🔥 Streak: 0</span>
+<span id="streak">🔥 Streak: 0</span>
+
 </div>
 </div>
 
@@ -109,8 +110,11 @@ Watch • Earn • Redeem
 
 let coins = localStorage.getItem('coins') || 0;
 let history = JSON.parse(localStorage.getItem('history')) || [];
+let streak = localStorage.getItem('streak') || 0;
 
 document.getElementById('balance').innerText = coins;
+    document.getElementById('streak').innerText = `🔥 Streak: ${streak}`;
+
 updateHistory();
 function updateHistory() {
 
@@ -153,6 +157,13 @@ function dailyCheckin() {
 const DAILY_BONUS = 50;
 
     coins = parseInt(coins) + DAILY_BONUS;
+    streak = parseInt(streak) + 1;
+
+localStorage.setItem('streak', streak);
+
+document.getElementById('streak').innerText =
+`🔥 Streak: ${streak}`;
+
 history.unshift(`+${DAILY_BONUS} Daily Check-In`);
 
 
