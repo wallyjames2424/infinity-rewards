@@ -403,8 +403,14 @@ const SUPABASE_KEY =
 'sb_publishable_6YSCfeG6uztEWmRoeBsC2Q_LaY9GPGl';
 alert('CONFIG LOADED');
 
-    
+    const supabase =
+window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
 alert('V2 SCRIPT RUNNING');
+alert('SUPABASE CLIENT CREATED');
 
     
 let coins = localStorage.getItem('coins') || 0;
