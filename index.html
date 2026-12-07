@@ -108,16 +108,32 @@ Watch • Earn • Redeem
 <script>
 
 let coins = localStorage.getItem('coins') || 0;
+let history = JSON.parse(localStorage.getItem('history')) || [];
 
 document.getElementById('balance').innerText = coins;
+updateHistory();
+function updateHistory() {
+
+    const historyDiv = document.getElementById('history');
+
+    if(history.length === 0) {
+        historyDiv.innerHTML = 'No transactions yet';
+        return;
+    }
+
+    historyDiv.innerHTML = history.join('<br>');
+}
 
 function watchAd() {
 
     const AD_REWARD = 20;
 coins = parseInt(coins) + AD_REWARD;
 
+history.unshift(`+${AD_REWARD} Watch Ad`);
 
     localStorage.setItem('coins', coins);
+localStorage.setItem('history', JSON.stringify(history));
+updateHistory();
 
     document.getElementById('balance').innerText = coins;
 
@@ -137,9 +153,13 @@ function dailyCheckin() {
 const DAILY_BONUS = 50;
 
     coins = parseInt(coins) + DAILY_BONUS;
+history.unshift(`+${DAILY_BONUS} Daily Check-In`);
 
 
     localStorage.setItem('coins', coins);
+    localStorage.setItem('history', JSON.stringify(history));
+updateHistory();
+
     localStorage.setItem('lastCheckin', today);
 
     document.getElementById('balance').innerText = coins;
