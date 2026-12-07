@@ -73,7 +73,8 @@ font-size:14px;
 
 <div class="balance-card">
 <div>Coin Balance</div>
-<div class="balance">0</div>
+<div class="balance" id="balance">0</div>
+
 
 <div class="info">
 <span>Level 1</span>
@@ -81,7 +82,8 @@ font-size:14px;
 </div>
 </div>
 
-<div class="card">🎬 Watch Ads</div>
+<div class="card" onclick="watchAd()">🎬 Watch Ads (+20)</div>
+
 
 <div class="card">📅 Daily Check-In</div>
 
@@ -94,6 +96,24 @@ font-size:14px;
 <div class="footer">
 Watch • Earn • Redeem
 </div>
+<script>
+
+let coins = localStorage.getItem('coins') || 0;
+
+document.getElementById('balance').innerText = coins;
+
+function watchAd() {
+
+    coins = parseInt(coins) + 20;
+
+    localStorage.setItem('coins', coins);
+
+    document.getElementById('balance').innerText = coins;
+
+    alert('🎉 You earned 20 Infinity Coins!');
+}
+
+</script>
 
 </body>
 </html>
