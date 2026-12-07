@@ -404,14 +404,11 @@ const SUPABASE_KEY =
 
 
 console.log('Supabase URL Loaded');
-const testClient =
+const supabase =
 window.supabase.createClient(
 SUPABASE_URL,
 SUPABASE_KEY
 );
-alert(typeof testClient);
-
-
 
     
 let coins = localStorage.getItem('coins') || 0;
