@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Infinity Rewards V2</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 
@@ -395,7 +396,23 @@ onclick="showPage('profilePage')">
 </div>
 
 <script>
+const CONFIG = {
 
+SUPABASE_URL:
+'https://egktizlindiokvisiwpy.supabase.co',
+
+SUPABASE_ANON_KEY:
+'PASTE_YOUR_PUBLISHABLE_KEY_HERE'
+
+};
+
+const supabase =
+window.supabase.createClient(
+CONFIG.SUPABASE_URL,
+CONFIG.SUPABASE_ANON_KEY
+);
+
+    
 let coins = localStorage.getItem('coins') || 0;
 let history = JSON.parse(localStorage.getItem('history')) || [];
 let streak = localStorage.getItem('streak') || 0;
