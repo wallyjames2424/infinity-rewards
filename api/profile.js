@@ -1,7 +1,13 @@
+
 export default function handler(req, res) {
   res.status(200).json({
     success: true,
-    message: "Infinity Rewards API is working"
+    project: "Infinity Rewards",
+    user: {
+      username: "testuser",
+      coins: 130,
+      level: 1
+    }
   });
 }
 
