@@ -84,8 +84,8 @@ font-size:14px;
 
 <div class="card" onclick="watchAd()">🎬 Watch Ads (+20)</div>
 
+<div class="card" onclick="dailyCheckin()">📅 Daily Check-In (+50)</div>
 
-<div class="card">📅 Daily Check-In</div>
 
 <div class="card">🎁 Rewards Store</div>
 
@@ -111,6 +111,26 @@ function watchAd() {
     document.getElementById('balance').innerText = coins;
 
     alert('🎉 You earned 20 Infinity Coins!');
+}
+function dailyCheckin() {
+
+    const today = new Date().toDateString();
+
+    const lastCheckin = localStorage.getItem('lastCheckin');
+
+    if(lastCheckin === today){
+        alert('✅ Daily Check-In already claimed today.');
+        return;
+    }
+
+    coins = parseInt(coins) + 50;
+
+    localStorage.setItem('coins', coins);
+    localStorage.setItem('lastCheckin', today);
+
+    document.getElementById('balance').innerText = coins;
+
+    alert('🎉 Daily Check-In Complete! +50 Coins');
 }
 
 </script>
