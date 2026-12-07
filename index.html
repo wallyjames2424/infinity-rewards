@@ -409,6 +409,21 @@ window.supabase.createClient(
 SUPABASE_URL,
 SUPABASE_KEY
 );
+async function testDatabase(){
+
+    const { data, error } =
+    await supabase
+        .from('user_profiles')
+        .select('*');
+
+    alert(
+        JSON.stringify({
+            data:data,
+            error:error
+        })
+    );
+}
+testDatabase();
 
     
 let coins = localStorage.getItem('coins') || 0;
