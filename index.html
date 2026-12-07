@@ -1,41 +1,99 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Infinity Rewards</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+
 <style>
-body{
-font-family:Arial,sans-serif;
-background:#FFF8F0;
-text-align:center;
-padding:40px;
+*{
 margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
 }
-h1{
+
+body{
+background:#FFF8F0;
+padding:20px;
+color:#222;
+}
+
+.logo{
+text-align:center;
+font-size:32px;
+font-weight:bold;
 color:#FF7A00;
+margin-bottom:20px;
 }
+
+.balance-card{
+background:#FF7A00;
+color:white;
+padding:20px;
+border-radius:20px;
+margin-bottom:20px;
+}
+
+.balance{
+font-size:36px;
+font-weight:bold;
+}
+
+.info{
+display:flex;
+justify-content:space-between;
+margin-top:15px;
+}
+
 .card{
 background:white;
-padding:15px;
-margin:10px;
+padding:16px;
+margin-bottom:12px;
 border-radius:16px;
-box-shadow:0 2px 10px rgba(0,0,0,.1);
+box-shadow:0 2px 10px rgba(0,0,0,.08);
+font-size:18px;
+font-weight:bold;
+}
+
+.footer{
+text-align:center;
+margin-top:20px;
+color:#888;
+font-size:14px;
 }
 </style>
 </head>
+
 <body>
 
-<h1>∞ Infinity Rewards</h1>
+<div class="logo">
+∞ Infinity Rewards
+</div>
 
-<h2>Turn Your Time Into Rewards</h2>
+<div class="balance-card">
+<div>Coin Balance</div>
+<div class="balance">0</div>
+
+<div class="info">
+<span>Level 1</span>
+<span>🔥 Streak: 0</span>
+</div>
+</div>
 
 <div class="card">🎬 Watch Ads</div>
 
-<div class="card">💰 Earn Coins</div>
+<div class="card">📅 Daily Check-In</div>
 
-<div class="card">🎁 Redeem Rewards</div>
+<div class="card">🎁 Rewards Store</div>
 
-<p>Coming Soon 🚀</p>
+<div class="card">👥 Invite Friends</div>
+
+<div class="card">📜 Transaction History</div>
+
+<div class="footer">
+Watch • Earn • Redeem
+</div>
 
 </body>
 </html>
