@@ -411,6 +411,30 @@ window.supabase.createClient(
 CONFIG.SUPABASE_URL,
 CONFIG.SUPABASE_ANON_KEY
 );
+async function testConnection(){
+
+    const { data, error } =
+    await supabase
+        .from('user_profiles')
+        .select('*');
+
+    alert(
+JSON.stringify(data)
+);
+
+
+    if(error){
+
+    alert(
+      JSON.stringify(error)
+    );
+
+}
+
+
+}
+
+testConnection();
 
     
 let coins = localStorage.getItem('coins') || 0;
@@ -418,6 +442,7 @@ let history = JSON.parse(localStorage.getItem('history')) || [];
 let streak = localStorage.getItem('streak') || 0;
 
 document.getElementById('balance').innerText = coins;
+
 document.getElementById('streak').innerText =
 `🔥 Streak: ${streak}`;
 
