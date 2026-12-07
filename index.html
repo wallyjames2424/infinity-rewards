@@ -62,6 +62,22 @@ margin-top:20px;
 color:#888;
 font-size:14px;
 }
+    .quick-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+}
+
+.action-btn{
+    background:white;
+    padding:20px;
+    border-radius:16px;
+    text-align:center;
+    font-weight:bold;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+}
+
 </style>
 </head>
 
@@ -112,14 +128,32 @@ XP: 0 / 100
 
 </div>
 
-<div class="card" onclick="watchAd()">🎬 Watch Ads (+20)</div>
+<h3>Quick Actions</h3>
 
-<div class="card" onclick="dailyCheckin()">📅 Daily Check-In (+50)</div>
+<div class="quick-actions">
 
+<div class="action-btn" onclick="watchAd()">
+🎬<br>
+Watch Ads
+</div>
 
-<div class="card">🎁 Rewards Store</div>
+<div class="action-btn" onclick="dailyCheckin()">
+📅<br>
+Check-In
+</div>
 
-<div class="card">👥 Invite Friends</div>
+<div class="action-btn">
+🎁<br>
+Rewards
+</div>
+
+<div class="action-btn">
+👥<br>
+Referrals
+</div>
+
+</div>
+
 
 <div class="card">📜 Transaction History</div>
 
