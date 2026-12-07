@@ -192,6 +192,22 @@ No transactions yet
 </div>
 </div>
 </div>
+<div id="earnPage" style="display:none">
+
+<div class="card">
+<h2>💰 Earn Rewards</h2>
+
+<p>🎬 Watch Ads</p>
+
+<p>📅 Daily Check-In</p>
+
+<p>🎯 Challenges</p>
+
+<p>📢 Sponsored Tasks</p>
+
+</div>
+
+</div>
 
 <div class="footer">
 
@@ -211,9 +227,19 @@ No transactions yet
 <script>
 function showPage(page){
 
-    alert(page + ' page coming in V2');
+    document.getElementById('homePage').style.display = 'none';
+    document.getElementById('earnPage').style.display = 'none';
+
+    if(page === 'home'){
+        document.getElementById('homePage').style.display = 'block';
+    }
+
+    if(page === 'earn'){
+        document.getElementById('earnPage').style.display = 'block';
+    }
 
 }
+
 
 let coins = localStorage.getItem('coins') || 0;
 let history = JSON.parse(localStorage.getItem('history')) || [];
