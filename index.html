@@ -104,13 +104,16 @@ document.getElementById('balance').innerText = coins;
 
 function watchAd() {
 
-    coins = parseInt(coins) + 20;
+    const AD_REWARD = 20;
+coins = parseInt(coins) + AD_REWARD;
+
 
     localStorage.setItem('coins', coins);
 
     document.getElementById('balance').innerText = coins;
 
-    alert('🎉 You earned 20 Infinity Coins!');
+alert(`🎉 You earned ${AD_REWARD} Infinity Coins!`);
+
 }
 function dailyCheckin() {
 
@@ -122,15 +125,20 @@ function dailyCheckin() {
         alert('✅ Daily Check-In already claimed today.');
         return;
     }
+const DAILY_BONUS = 50;
 
-    coins = parseInt(coins) + 50;
+    coins = parseInt(coins) + DAILY_BONUS;
+
 
     localStorage.setItem('coins', coins);
     localStorage.setItem('lastCheckin', today);
 
     document.getElementById('balance').innerText = coins;
 
-    alert('🎉 Daily Check-In Complete! +50 Coins');
+    alert(`🎉 Daily Check-In Complete! +${DAILY_BONUS} Coins`);
+
+
+
 }
 
 </script>
