@@ -410,26 +410,41 @@ window.supabase.createClient(
 CONFIG.SUPABASE_URL,
 CONFIG.SUPABASE_ANON_KEY
 );
+
 async function testConnection(){
 
-    const { data, error } =
-    await supabase
-        .from('user_profiles')
-        .select('*');
+    try {
 
-    alert(
-JSON.stringify(data)
-);
+        alert('Testing Supabase...');
 
+        const { data, error } =
+        await supabase
+            .from('user_profiles')
+            .select('*');
 
-    if(error){
+        if(error){
 
-    alert(
-      JSON.stringify(error)
-    );
+            alert(
+                'SUPABASE ERROR:\n' +
+                JSON.stringify(error)
+            );
 
-}
+            return;
+        }
 
+        alert(
+            'SUCCESS:\n' +
+            JSON.stringify(data)
+        );
+
+    } catch(err){
+
+        alert(
+            'CATCH ERROR:\n' +
+            err.message
+        );
+
+    }
 
 }
 
