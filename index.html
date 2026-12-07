@@ -402,28 +402,6 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
 'sb_publishable_6YSCfeG6uztEWmRoeBsC2Q_LaY9GPGl';
 
-
-console.log('Supabase URL Loaded');
-const supabase =
-window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
-async function testDatabase(){
-
-    const { data, error } =
-    await supabase
-        .from('user_profiles')
-        .select('*');
-
-    alert(
-        JSON.stringify({
-            data:data,
-            error:error
-        })
-    );
-}
-
     
 let coins = localStorage.getItem('coins') || 0;
 let history = JSON.parse(localStorage.getItem('history')) || [];
