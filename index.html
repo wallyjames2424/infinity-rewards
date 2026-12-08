@@ -527,71 +527,59 @@ async function watchAd(){
 }
 
 
-function dailyCheckin(){
+async function dailyCheckin(){
 
-    const today =
-        new Date().toDateString();
+    try {
 
-    const lastCheckin =
-        localStorage.getItem(
-            'lastCheckin'
+        const response =
+            await fetch('/api/checkin');
+
+        const result =
+            await response.json();
+
+        if(!result.success){
+
+            alert(
+                '❌ ' + result.error
+            );
+
+            return;
+        }
+
+        streak = result.streak;
+
+        history.unshift(
+            `📅 +${result.reward} XP Daily Check-In`
         );
 
-    if(lastCheckin === today){
+        localStorage.setItem(
+            'history',
+            JSON.stringify(history)
+        );
+
+        updateHistory();
+
+        document
+            .getElementById('streak')
+            .innerText =
+            `🔥 Streak: ${streak}`;
 
         alert(
-            '✅ Daily Check-In already claimed today.'
+            `🎉 Daily Check-In Complete! +${result.reward} XP`
         );
 
-        return;
+    } catch(error){
+
+        console.error(error);
+
+        alert(
+            '❌ Check-In Failed'
+        );
+
     }
 
-    const DAILY_BONUS = 50;
-
-    coins =
-        parseInt(coins) +
-        DAILY_BONUS;
-
-    streak =
-        parseInt(streak) + 1;
-
-    history.unshift(
-        `📅 +${DAILY_BONUS} Daily Check-In`
-    );
-
-    localStorage.setItem(
-        'coins',
-        coins
-    );
-
-    localStorage.setItem(
-        'history',
-        JSON.stringify(history)
-    );
-
-    localStorage.setItem(
-        'streak',
-        streak
-    );
-
-    localStorage.setItem(
-        'lastCheckin',
-        today
-    );
-
-    document.getElementById('balance')
-        .innerText = coins;
-
-    document.getElementById('streak')
-        .innerText =
-        `🔥 Streak: ${streak}`;
-
-    updateHistory();
-
-    alert(
-        `🎉 Daily Check-In Complete! +${DAILY_BONUS} Coins`
-    );
 }
+
 
 
 </script>
