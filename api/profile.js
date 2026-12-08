@@ -9,7 +9,7 @@ const supabase = createClient(
 export default async function handler(req, res) {
   try {
     const { data, error } = await supabase
-      .from('user_profiles')
+      .from('users')
       .select('*')
       .limit(1);
 
