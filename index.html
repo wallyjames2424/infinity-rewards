@@ -145,7 +145,8 @@ margin-bottom:8px;
 
 <div class="info">
 
-<span>Level 1</span>
+<span id="level">Level 1</span>
+
 
 <span id="streak">
 🔥 Streak: 0
@@ -160,7 +161,23 @@ margin-bottom:8px;
 <h3>⭐ Level Progress</h3>
 
 <div>
-Level 1
+<span id="levelProgress">Level 1</span>
+<div class="progress">
+  <div
+    id="xpBar"
+    style="
+      width:0%;
+      height:12px;
+      background:#00ff88;
+      border-radius:10px;
+    ">
+  </div>
+</div>
+
+<div id="xpText">
+  XP: 0 / 100
+</div>
+
 </div>
 
 <div>
