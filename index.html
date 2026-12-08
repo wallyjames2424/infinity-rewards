@@ -4,11 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Infinity Rewards V2</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<title>Infinity Rewards V3</title>
 
 <style>
+
 *{
 margin:0;
 padding:0;
@@ -30,8 +29,6 @@ rgba(255,122,0,.05),
 transparent 35%);
 }
 
-/* PAGES */
-
 .page{
 display:none;
 }
@@ -39,19 +36,6 @@ display:none;
 .active-page{
 display:block;
 }
-
-/* HEADER */
-
-.logo{
-text-align:center;
-font-size:34px;
-font-weight:800;
-color:#ff7a00;
-margin-bottom:18px;
-letter-spacing:-1px;
-}
-
-/* HERO BALANCE */
 
 .balance-card{
 background:
@@ -80,24 +64,22 @@ overflow:hidden;
 .balance-card::before{
 content:'';
 position:absolute;
-top:-60px;
-right:-40px;
-width:180px;
-height:180px;
-background:
-rgba(255,255,255,.12);
+top:-40px;
+right:-30px;
+width:120px;
+height:120px;
+background:rgba(255,255,255,.08);
 border-radius:50%;
 }
 
 .balance-card::after{
 content:'';
 position:absolute;
-bottom:-60px;
-left:-40px;
-width:160px;
-height:160px;
-background:
-rgba(255,255,255,.08);
+bottom:-40px;
+left:-30px;
+width:100px;
+height:100px;
+background:rgba(255,255,255,.06);
 border-radius:50%;
 }
 
@@ -118,17 +100,13 @@ position:relative;
 z-index:2;
 }
 
-/* CARDS */
-
 .card{
 background:white;
 padding:20px;
 border-radius:24px;
 margin-bottom:16px;
-
 box-shadow:
 0 10px 25px rgba(0,0,0,.08);
-
 border:1px solid rgba(0,0,0,.04);
 }
 
@@ -140,53 +118,6 @@ margin-bottom:12px;
 margin-bottom:12px;
 font-size:22px;
 }
-
-/* STREAK */
-
-#streak{
-background:#111827 !important;
-color:white !important;
-
-padding:10px 18px !important;
-
-border-radius:999px !important;
-
-border:2px solid #ff9500 !important;
-
-font-weight:700 !important;
-
-box-shadow:
-0 0 15px rgba(255,149,0,.20);
-}
-
-/* XP */
-
-#level{
-font-weight:700;
-}
-
-#levelProgress{
-font-size:20px;
-font-weight:800 !important;
-color:#1e3a8a !important;
-}
-
-#xpText{
-margin-top:10px;
-font-weight:600;
-color:#374151;
-}
-
-#xpBar{
-background:
-linear-gradient(
-90deg,
-#2563eb,
-#3b82f6
-) !important;
-}
-
-/* QUICK ACTIONS */
 
 .quick-actions{
 display:grid;
@@ -201,30 +132,18 @@ padding:22px;
 border-radius:22px;
 text-align:center;
 font-weight:700;
-
 box-shadow:
 0 10px 25px rgba(0,0,0,.08);
-
 border:1px solid rgba(0,0,0,.05);
-
-transition:.25s;
 }
-
-.action-btn:hover{
-transform:translateY(-2px);
-}
-
-/* PRODUCTS */
 
 .product-card{
 background:white;
 padding:16px;
 border-radius:18px;
 margin-bottom:12px;
-
 box-shadow:
 0 8px 20px rgba(0,0,0,.08);
-
 border:1px solid rgba(0,0,0,.04);
 }
 
@@ -234,34 +153,19 @@ margin-bottom:6px;
 font-size:16px;
 }
 
-/* STATUS */
-
-.stat{
-margin-bottom:10px;
-font-size:15px;
-}
-
-/* NAVBAR */
-
 .navbar{
 position:fixed;
 bottom:0;
 left:0;
 right:0;
-
 background:#111827;
-
 display:flex;
 justify-content:space-around;
-
 padding:14px;
-
 box-shadow:
 0 -8px 30px rgba(0,0,0,.20);
-
 border-top:
 1px solid rgba(255,255,255,.06);
-
 z-index:999;
 }
 
@@ -271,23 +175,45 @@ text-align:center;
 cursor:pointer;
 font-weight:600;
 color:#d1d5db;
-transition:.25s;
-}
-
-.nav-item:hover{
-color:#ff7a00;
 }
 
 .nav-item.active{
 color:#ff7a00;
 }
 
-/* BUTTONS */
-
-button{
-cursor:pointer;
+.stat{
+margin-bottom:10px;
+font-size:15px;
 }
 
+#streak{
+background:#111827;
+color:white;
+padding:10px 18px;
+border-radius:999px;
+border:2px solid #ff9500;
+font-weight:700;
+}
+
+#xpText{
+margin-top:10px;
+font-weight:600;
+}
+
+#levelProgress{
+font-size:20px;
+font-weight:800;
+color:#1e3a8a;
+}
+
+#xpBar{
+background:
+linear-gradient(
+90deg,
+#2563eb,
+#3b82f6
+);
+}
 
 </style>
 
@@ -295,13 +221,11 @@ cursor:pointer;
 
 <body>
 
-
-
 <!-- HOME PAGE -->
 
 <div id="homePage" class="page active-page">
 
-<div class="card" style="padding:18px 20px;">
+<div class="card">
 
 <div style="
 display:flex;
@@ -309,16 +233,12 @@ justify-content:space-between;
 align-items:center;
 ">
 
-<div style="
-font-size:22px;
-font-weight:700;
-">
-☰
-</div>
+<div style="font-size:22px;">☰</div>
 
 <div style="text-align:center;">
+
 <div style="
-font-size:26px;
+font-size:28px;
 font-weight:800;
 color:#ff7a00;
 ">
@@ -327,18 +247,15 @@ color:#ff7a00;
 
 <div style="
 font-size:11px;
-color:#6b7280;
 letter-spacing:1px;
+color:#6b7280;
 ">
 WATCH • EARN • GROW • REDEEM
 </div>
+
 </div>
 
-<div style="
-font-size:22px;
-">
-🔔
-</div>
+<div style="font-size:22px;">🔔</div>
 
 </div>
 
@@ -346,24 +263,17 @@ font-size:22px;
 
 <div class="balance-card">
 
-<div style="
-font-size:16px;
-opacity:.95;
-">
-💰 Coin Balance
-</div>
+<div>💰 Coin Balance</div>
 
-<div class="balance" id="balance">
-0
-</div>
+<div
+class="balance"
+id="balance">0</div>
 
 <div class="info">
 
-<div>
 <span id="level">
 Level 1
 </span>
-</div>
 
 <div id="streak">
 🔥 Streak: 0
@@ -377,21 +287,17 @@ Level 1
 
 <h3>⭐ Level Progress</h3>
 
-<div
-id="levelProgress"
-style="
-font-size:20px;
-font-weight:800;
-margin-bottom:10px;
-">
+<div id="levelProgress">
 Level 1
 </div>
+
+<br>
 
 <div style="
 width:100%;
 background:#e5e7eb;
-border-radius:16px;
 height:14px;
+border-radius:999px;
 overflow:hidden;
 ">
 
@@ -400,33 +306,13 @@ id="xpBar"
 style="
 width:0%;
 height:14px;
-background:
-linear-gradient(
-90deg,
-#2563eb,
-#3b82f6
-);
-border-radius:16px;
 ">
 </div>
 
 </div>
 
-<div
-id="xpText"
-style="
-margin-top:10px;
-font-weight:600;
-">
+<div id="xpText">
 XP: 0 / 100
-</div>
-
-<div style="
-margin-top:10px;
-font-size:14px;
-color:#6b7280;
-">
-Next Level: Level 2
 </div>
 
 </div>
@@ -436,60 +322,35 @@ Next Level: Level 2
 <h3>📺 Activity Status</h3>
 
 <div class="stat">
-🎬 Ads Remaining:
-10 / 10
+🎬 Ads Remaining: 10 / 10
 </div>
 
 <div class="stat">
-🔥 Daily Streak:
-Active
+🔥 Daily Streak Active
 </div>
 
 </div>
 
-<h3 style="
-margin-bottom:12px;
-font-size:22px;
-">
+<h3 style="margin-bottom:12px;">
 ⚡ Quick Actions
 </h3>
 
 <div class="quick-actions">
 
-<div
-class="action-btn"
-onclick="watchAd()">
-
-🎬<br><br>
-Watch Ads
-
+<div class="action-btn" onclick="watchAd()">
+🎬<br><br>Watch Ads
 </div>
 
-<div
-class="action-btn"
-onclick="dailyCheckin()">
-
-📅<br><br>
-Check In
-
+<div class="action-btn" onclick="dailyCheckin()">
+📅<br><br>Check In
 </div>
 
-<div
-class="action-btn"
-onclick="showPage('marketplacePage')">
-
-🎁<br><br>
-Rewards
-
+<div class="action-btn" onclick="showPage('marketplacePage')">
+🎁<br><br>Rewards
 </div>
 
-<div
-class="action-btn"
-onclick="showPage('referralsPage')">
-
-👥<br><br>
-Referrals
-
+<div class="action-btn" onclick="showPage('referralsPage')">
+👥<br><br>Referrals
 </div>
 
 </div>
@@ -499,27 +360,12 @@ Referrals
 <h3>📣 Advertise With Us</h3>
 
 <p>
-Need views, followers, app installs,
-Telegram members or engagement?
+Need views, app installs, Telegram members or engagement?
 </p>
 
 <br>
 
-<p>
-Launch your campaign through
-Infinity Rewards.
-</p>
-
-<br>
-
-<div style="
-background:#ff7a00;
-color:white;
-padding:12px;
-border-radius:14px;
-text-align:center;
-font-weight:700;
-">
+<div class="action-btn">
 Contact Admin
 </div>
 
@@ -527,7 +373,100 @@ Contact Admin
 
 <div class="card">
 
-<h3>🔥 Featured Rewards</h3>
+<h3>📜 Recent Activity</h3>
+
+<div id="history">
+No transactions yet
+</div>
+
+</div>
+
+</div>
+<!-- EARN PAGE -->
+
+<div id="earnPage" class="page">
+
+<div class="card">
+
+<h2>💰 Earn More Rewards</h2>
+
+<p>
+Complete activities to earn Coins and XP.
+</p>
+
+</div>
+
+<div class="card" onclick="watchAd()">
+
+<h3>🎬 Watch Ads</h3>
+
+<p>
+Watch short advertisements and earn rewards.
+</p>
+
+<br>
+
+<strong>+20 Coins</strong>
+
+</div>
+
+<div class="card" onclick="dailyCheckin()">
+
+<h3>📅 Daily Check In</h3>
+
+<p>
+Maintain your streak and earn XP.
+</p>
+
+<br>
+
+<strong>+5 XP</strong>
+
+</div>
+
+<div class="card">
+
+<h3>📢 Sponsored Tasks</h3>
+
+<p>
+Complete advertiser campaigns and earn bigger rewards.
+</p>
+
+<br>
+
+<strong>Coming Soon</strong>
+
+</div>
+
+<div class="card">
+
+<h3>🎯 Challenges</h3>
+
+<p>
+Reach milestones and unlock exclusive rewards.
+</p>
+
+<br>
+
+<strong>Coming Soon</strong>
+
+</div>
+
+</div>
+
+<!-- MARKETPLACE PAGE -->
+
+<div id="marketplacePage" class="page">
+
+<div class="card">
+
+<h2>🎁 Marketplace</h2>
+
+<p>
+Redeem your hard-earned coins.
+</p>
+
+</div>
 
 <div class="product-card">
 
@@ -544,79 +483,37 @@ Contact Admin
 <div class="product-card">
 
 <div class="reward-title">
+🌐 Data Bundle
+</div>
+
+<div>
+15,000 Coins
+</div>
+
+</div>
+
+<div class="product-card">
+
+<div class="reward-title">
+🎫 Gift Card
+</div>
+
+<div>
+50,000 Coins
+</div>
+
+</div>
+
+<div class="product-card">
+
+<div class="reward-title">
 📱 Samsung A15
 </div>
 
 <div>
-250,000
-
-
-<!-- EARN PAGE -->
-
-<div id="earnPage" class="page">
-
-<div class="card">
-<h2>💰 Earn Rewards</h2>
+250,000 Coins
 </div>
 
-<div class="card" onclick="watchAd()">
-🎬 Watch Advertisement
-<br><br>
-Earn 20 Coins
-</div>
-
-<div class="card" onclick="dailyCheckin()">
-📅 Daily Check In
-<br><br>
-Earn Daily Rewards
-</div>
-
-<div class="card">
-🎯 Challenges
-<br><br>
-Coming Soon
-</div>
-
-<div class="card">
-📢 Sponsored Tasks
-<br><br>
-Coming Soon
-</div>
-
-<div class="card">
-🎮 Offerwalls
-<br><br>
-Coming Soon
-</div>
-
-</div>
-
-<!-- MARKETPLACE PAGE -->
-
-<div id="marketplacePage" class="page">
-
-<div class="card">
-<h2>🎁 Marketplace</h2>
-</div>
-
-<div class="product-card">
-📶 Airtime
-</div>
-
-<div class="product-card">
-🌐 Data Bundles
-</div>
-
-<div class="product-card">
-🎫 Gift Cards
-</div>
-
-<div class="product-card">
-💵 Cash Vouchers
-</div>
-
-<div class="product-card">
-📱 Electronics
 </div>
 
 </div>
@@ -627,17 +524,59 @@ Coming Soon
 
 <div class="card">
 
-<h2>👥 Referrals</h2>
+<h2>👥 Invite & Earn</h2>
 
-<p>Your Code: INF12345</p>
+<p>
+Referral Progress
+</p>
 
 <br>
 
-<p>Invited: 0</p>
+<div style="
+background:#e5e7eb;
+height:12px;
+border-radius:999px;
+overflow:hidden;
+">
 
-<p>Active: 0</p>
+<div style="
+width:0%;
+height:12px;
+background:#ff7a00;
+">
+</div>
 
-<p>XP Earned: 0</p>
+</div>
+
+<br>
+
+<strong>
+0 / 5 Qualified Referrals
+</strong>
+
+</div>
+
+<div class="card">
+
+<h3>🎁 Your Referral Code</h3>
+
+<h2>INF12345</h2>
+
+<br>
+
+<div class="action-btn">
+Copy Code
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>📋 Referral Rules</h3>
+
+<p>✅ Watch 10 Ads</p>
+<p>✅ Stay Active For 3 Days</p>
+<p>✅ Reward Unlocks Automatically</p>
 
 </div>
 
@@ -647,17 +586,72 @@ Coming Soon
 
 <div id="profilePage" class="page">
 
+<div class="balance-card">
+
+<div style="
+font-size:28px;
+font-weight:800;
+">
+🥇 Wally
+</div>
+
+<br>
+
+<div>
+Rookie Member
+</div>
+
+<div>
+Level 1
+</div>
+
+</div>
+
 <div class="card">
 
-<h2>👤 Profile</h2>
+<h3>📊 Account Stats</h3>
 
-<p>Level 1</p>
+<p>
+🪙 Coins:
+<span id="profileCoins">0</span>
+</p>
 
-<p>XP: 0</p>
+<br>
 
-<p>VIP: None</p>
+<p>
+⭐ XP Progress
+</p>
 
-<p>Achievements: 0</p>
+<br>
+
+<p>
+👥 Referrals: 0
+</p>
+
+<br>
+
+<p>
+🏆 Achievements: 0
+</p>
+
+</div>
+
+<div class="card">
+
+<h3>📜 Reward History</h3>
+
+<p>
+Coming Soon
+</p>
+
+</div>
+
+<div class="card">
+
+<h3>⚙️ Account Status</h3>
+
+<p>VIP Status: None</p>
+<p>Member Status: Active</p>
 
 </div>
 
@@ -693,238 +687,264 @@ onclick="showPage('profilePage')">
 </div>
 
 </div>
-
 <script>
-const SUPABASE_URL =
-'https://egktizlindiokvisiwpy.supabase.co';
-const SUPABASE_KEY =
-'sb_publishable_6YSCfeG6uztEWmRoeBsC2Q_LaY9GPGl';
 
-    
-let coins = localStorage.getItem('coins') || 0;
-let history = JSON.parse(localStorage.getItem('history')) || [];
-let streak = localStorage.getItem('streak') || 0;
+let coins = 0;
+let streak = 0;
+
+let history =
+JSON.parse(
+localStorage.getItem('history')
+) || [];
+
 loadProfile();
 
-document.getElementById('balance').innerText = coins;
+updateHistory();
 
-document.getElementById('streak').innerText =
+async function loadProfile(){
+
+try{
+
+const response =
+await fetch('/api/profile');
+
+const result =
+await response.json();
+
+if(
+result.success &&
+result.data &&
+result.data.length > 0
+){
+
+const user =
+result.data[0];
+
+coins =
+user.coin_balance || 0;
+
+const xp =
+user.xp_balance || 0;
+
+const level =
+user.current_level || 1;
+
+streak =
+user.streak || 0;
+
+document
+.getElementById('balance')
+.innerText =
+coins;
+
+document
+.getElementById('profileCoins')
+.innerText =
+coins;
+
+document
+.getElementById('level')
+.innerText =
+`Level ${level}`;
+
+document
+.getElementById('levelProgress')
+.innerText =
+`Level ${level}`;
+
+document
+.getElementById('streak')
+.innerText =
 `🔥 Streak: ${streak}`;
 
-updateHistory();
-async function loadProfile() {
+const xpPercent =
+Math.min(
+(xp / 100) * 100,
+100
+);
 
-    try {
+document
+.getElementById('xpBar')
+.style.width =
+xpPercent + '%';
 
-        const response =
-            await fetch('/api/profile');
-
-        const result =
-            await response.json();
-
-        if (
-            result.success &&
-            result.data &&
-            result.data.length > 0
-        ) {
-
-            const user =
-                result.data[0];
-
-            coins =
-                user.coin_balance || 0;
-
-            const xp =
-                user.xp_balance || 0;
-
-            const level =
-                user.current_level || 1;
-
-            streak =
-                user.streak || 0;
-
-            document
-                .getElementById('balance')
-                .innerText = coins;
-
-            document
-                .getElementById('streak')
-                .innerText =
-                `🔥 Streak: ${streak}`;
-
-            document
-                .getElementById('level')
-                .innerText =
-                `Level ${level}`;
-
-            document
-                .getElementById('levelProgress')
-                .innerText =
-                `Level ${level}`;
-
-            const xpPercent =
-                Math.min(
-                    (xp / 100) * 100,
-                    100
-                );
-
-            document
-                .getElementById('xpBar')
-                .style.width =
-                xpPercent + '%';
-
-            document
-                .getElementById('xpText')
-                .innerText =
-                `XP: ${xp} / 100`;
-
-        }
-
-    } catch(error){
-
-        console.error(error);
-
-    }
+document
+.getElementById('xpText')
+.innerText =
+`XP: ${xp} / 100`;
 
 }
 
+}catch(error){
+
+console.error(error);
+
+}
+
+}
 
 function showPage(page){
 
-    const pages = document.querySelectorAll('.page');
+const pages =
+document.querySelectorAll('.page');
 
-    pages.forEach(p => {
-        p.classList.remove('active-page');
-    });
+pages.forEach(p => {
 
-    document.getElementById(page)
-        .classList.add('active-page');
+p.classList.remove(
+'active-page'
+);
+
+});
+
+document
+.getElementById(page)
+.classList.add(
+'active-page'
+);
+
 }
 
 function updateHistory(){
 
-    const historyDiv =
-        document.getElementById('history');
+const historyDiv =
+document.getElementById(
+'history'
+);
 
-    if(history.length === 0){
+if(history.length === 0){
 
-        historyDiv.innerHTML =
-            'No transactions yet';
+historyDiv.innerHTML =
+'No transactions yet';
 
-        return;
-    }
+return;
 
-    historyDiv.innerHTML =
-        history.join('<br>');
+}
+
+historyDiv.innerHTML =
+history.join('<br>');
+
 }
 
 async function watchAd(){
 
-    try {
+try{
 
-        const response =
-            await fetch('/api/watch-ad');
+const response =
+await fetch(
+'/api/watch-ad'
+);
 
-        const result =
-            await response.json();
+const result =
+await response.json();
 
-        if(!result.success){
+if(!result.success){
 
-            alert(
-                '❌ ' + result.error
-            );
+alert(
+'❌ ' + result.error
+);
 
-            return;
-        }
-
-        coins = result.newBalance;
-
-        history.unshift(
-            `🎬 +${result.reward} Coins from Ad`
-        );
-
-        localStorage.setItem(
-            'history',
-            JSON.stringify(history)
-        );
-
-        updateHistory();
-
-        document
-            .getElementById('balance')
-            .innerText = coins;
-
-        alert(
-            `🎉 You earned ${result.reward} Coins`
-        );
-
-    } catch(error){
-
-        console.error(error);
-
-        alert(
-            '❌ Failed to process reward'
-        );
-
-    }
+return;
 
 }
 
+coins =
+result.newBalance;
+
+history.unshift(
+`🎬 +${result.reward} Coins from Ad`
+);
+
+localStorage.setItem(
+'history',
+JSON.stringify(history)
+);
+
+updateHistory();
+
+document
+.getElementById('balance')
+.innerText =
+coins;
+
+document
+.getElementById('profileCoins')
+.innerText =
+coins;
+
+alert(
+`🎉 You earned ${result.reward} Coins`
+);
+
+}catch(error){
+
+console.error(error);
+
+alert(
+'❌ Failed to process reward'
+);
+
+}
+
+}
 
 async function dailyCheckin(){
 
-    try {
+try{
 
-        const response =
-            await fetch('/api/checkin');
+const response =
+await fetch(
+'/api/checkin'
+);
 
-        const result =
-            await response.json();
+const result =
+await response.json();
 
-        if(!result.success){
+if(!result.success){
 
-            alert(
-                '❌ ' + result.error
-            );
+alert(
+'❌ ' + result.error
+);
 
-            return;
-        }
-
-        streak = result.streak;
-
-        history.unshift(
-            `📅 +${result.reward} XP Daily Check-In`
-        );
-
-        localStorage.setItem(
-            'history',
-            JSON.stringify(history)
-        );
-
-        updateHistory();
-
-        document
-            .getElementById('streak')
-            .innerText =
-            `🔥 Streak: ${streak}`;
-
-        alert(
-            `🎉 Daily Check-In Complete! +${result.reward} XP`
-        );
-
-    } catch(error){
-
-        console.error(error);
-
-        alert(
-            '❌ Check-In Failed'
-        );
-
-    }
+return;
 
 }
 
+streak =
+result.streak;
 
+history.unshift(
+`📅 +${result.reward} XP Daily Check-In`
+);
+
+localStorage.setItem(
+'history',
+JSON.stringify(history)
+);
+
+updateHistory();
+
+document
+.getElementById('streak')
+.innerText =
+`🔥 Streak: ${streak}`;
+
+alert(
+`🎉 Daily Check-In Complete! +${result.reward} XP`
+);
+
+loadProfile();
+
+}catch(error){
+
+console.error(error);
+
+alert(
+'❌ Check-In Failed'
+);
+
+}
+
+}
 
 </script>
 
