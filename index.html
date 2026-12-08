@@ -474,35 +474,58 @@ function updateHistory(){
         history.join('<br>');
 }
 
-function watchAd(){
+async function watchAd(){
 
-    const AD_REWARD = 20;
+    try {
 
-    coins = parseInt(coins) + AD_REWARD;
+        const response =
+            await fetch('/api/watch-ad');
 
-    history.unshift(
-        `🎬 +${AD_REWARD} Coins from Ad`
-    );
+        const result =
+            await response.json();
 
-    localStorage.setItem(
-        'coins',
-        coins
-    );
+        if(!result.success){
 
-    localStorage.setItem(
-        'history',
-        JSON.stringify(history)
-    );
+            alert(
+                '❌ ' + result.error
+            );
 
-    updateHistory();
+            return;
+        }
 
-    document.getElementById('balance')
-        .innerText = coins;
+        coins = result.newBalance;
 
-    alert(
-        `🎉 You earned ${AD_REWARD} Coins`
-    );
+        history.unshift(
+            `🎬 +${result.reward} Coins from Ad`
+        );
+
+        localStorage.setItem(
+            'history',
+            JSON.stringify(history)
+        );
+
+        updateHistory();
+
+        document
+            .getElementById('balance')
+            .innerText = coins;
+
+        alert(
+            `🎉 You earned ${result.reward} Coins`
+        );
+
+    } catch(error){
+
+        console.error(error);
+
+        alert(
+            '❌ Failed to process reward'
+        );
+
+    }
+
 }
+
 
 function dailyCheckin(){
 
