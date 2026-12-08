@@ -14,78 +14,106 @@
 margin:0;
 padding:0;
 box-sizing:border-box;
-font-family:Arial,sans-serif;
+font-family:'Segoe UI',sans-serif;
 }
 
 body{
-background:#F8F5F0;
+background:#f8f6f1;
+color:#1f2937;
 padding:18px;
-color:#1F2937;
 padding-bottom:90px;
+background-image:
+radial-gradient(circle at top right,
+rgba(255,122,0,.08),
+transparent 35%),
+radial-gradient(circle at bottom left,
+rgba(255,122,0,.06),
+transparent 30%);
 }
 
 .logo{
 text-align:center;
-font-size:28px;
-font-weight:bold;
-color:#FF6B00;
+font-size:34px;
+font-weight:800;
+color:#ff7a00;
 margin-bottom:18px;
+letter-spacing:-1px;
 }
 
 .balance-card{
-background:#FF6B00;
+background:
+linear-gradient(
+135deg,
+#ff7a00,
+#ff9500
+);
 color:white;
-padding:22px;
-border-radius:22px;
-margin-bottom:16px;
+padding:26px;
+border-radius:28px;
+margin-bottom:18px;
+box-shadow:
+0 15px 35px rgba(255,122,0,.25);
 }
 
 .balance{
-font-size:38px;
-font-weight:bold;
-margin-top:8px;
+font-size:56px;
+font-weight:800;
+margin-top:10px;
 }
 
 .info{
 display:flex;
 justify-content:space-between;
-margin-top:12px;
+align-items:center;
+margin-top:15px;
 }
 
 .card{
 background:white;
-padding:16px;
-border-radius:18px;
-margin-bottom:14px;
-box-shadow:0 2px 8px rgba(0,0,0,.08);
+padding:20px;
+border-radius:24px;
+margin-bottom:16px;
+box-shadow:
+0 10px 25px rgba(0,0,0,.08);
+border:1px solid rgba(0,0,0,.04);
 }
 
 .card h3{
-margin-bottom:10px;
+margin-bottom:12px;
+font-size:20px;
 }
 
 .quick-actions{
 display:grid;
 grid-template-columns:1fr 1fr;
-gap:12px;
-margin-bottom:14px;
+gap:14px;
+margin-bottom:16px;
 }
 
 .action-btn{
 background:white;
-padding:18px;
-border-radius:18px;
+padding:22px;
+border-radius:22px;
 text-align:center;
-font-weight:bold;
-box-shadow:0 2px 8px rgba(0,0,0,.08);
+font-weight:700;
+box-shadow:
+0 10px 25px rgba(0,0,0,.08);
+transition:.25s;
+border:1px solid rgba(0,0,0,.04);
+}
+
+.action-btn:hover{
+transform:translateY(-2px);
 }
 
 .product-card{
 background:white;
-padding:14px;
-border-radius:16px;
-margin-bottom:10px;
-box-shadow:0 2px 8px rgba(0,0,0,.08);
+padding:16px;
+border-radius:18px;
+margin-bottom:12px;
+box-shadow:
+0 8px 20px rgba(0,0,0,.08);
+border:1px solid rgba(0,0,0,.04);
 }
 
 .navbar{
@@ -96,14 +124,23 @@ right:0;
 background:white;
 display:flex;
 justify-content:space-around;
-padding:12px;
-box-shadow:0 -2px 10px rgba(0,0,0,.10);
+padding:14px;
+box-shadow:
+0 -5px 25px rgba(0,0,0,.08);
+border-top:
+1px solid rgba(0,0,0,.05);
 }
 
 .nav-item{
 font-size:13px;
 text-align:center;
 cursor:pointer;
+font-weight:600;
+color:#4b5563;
+}
+
+.nav-item:hover{
+color:#ff7a00;
 }
 
 .page{
@@ -115,12 +152,54 @@ display:block;
 }
 
 .reward-title{
-font-weight:bold;
+font-weight:700;
 margin-bottom:6px;
+font-size:16px;
 }
 
 .stat{
-margin-bottom:8px;
+margin-bottom:10px;
+font-size:15px;
+}
+
+#streak{
+background:#111827 !important;
+color:white !important;
+padding:10px 18px !important;
+border-radius:999px !important;
+border:2px solid #ff9500 !important;
+font-weight:700 !important;
+box-shadow:
+0 0 15px rgba(255,149,0,.20);
+}
+
+#xpText{
+font-weight:600;
+color:#374151;
+margin-top:8px;
+}
+
+#xpBar{
+background:
+linear-gradient(
+90deg,
+#2563eb,
+#3b82f6
+) !important;
+}
+
+#level{
+font-weight:700;
+}
+
+#levelProgress{
+font-size:18px;
+font-weight:800 !important;
+color:#1e3a8a !important;
+}
+
+button{
+cursor:pointer;
 }
 
 </style>
@@ -129,39 +208,79 @@ margin-bottom:8px;
 
 <body>
 
-<div class="logo">
-∞ Infinity Rewards
-</div>
+
 
 <!-- HOME PAGE -->
 
 <div id="homePage" class="page active-page">
 
+<div class="card" style="padding:18px 20px;">
+
+<div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+">
+
+<div style="
+font-size:22px;
+font-weight:700;
+">
+☰
+</div>
+
+<div style="text-align:center;">
+<div style="
+font-size:26px;
+font-weight:800;
+color:#ff7a00;
+">
+∞ Infinity Rewards
+</div>
+
+<div style="
+font-size:11px;
+color:#6b7280;
+letter-spacing:1px;
+">
+WATCH • EARN • GROW • REDEEM
+</div>
+</div>
+
+<div style="
+font-size:22px;
+">
+🔔
+</div>
+
+</div>
+
+</div>
+
 <div class="balance-card">
 
-<div>Coin Balance</div>
+<div style="
+font-size:16px;
+opacity:.95;
+">
+💰 Coin Balance
+</div>
 
-<div class="balance" id="balance">0</div>
+<div class="balance" id="balance">
+0
+</div>
 
 <div class="info">
 
-<span id="level">Level 1</span>
-
-
-<div
-    id="streak"
-    style="
-        background:#111;
-        color:#fff;
-        padding:8px 15px;
-        border-radius:20px;
-        font-weight:600;
-        display:inline-block;
-        border:1px solid #333;
-    ">
-    🔥 Streak: 0
+<div>
+<span id="level">
+Level 1
+</span>
 </div>
 
+<div id="streak">
+🔥 Streak: 0
+</div>
 
 </div>
 
@@ -171,48 +290,57 @@ margin-bottom:8px;
 
 <h3>⭐ Level Progress</h3>
 
-<div>
-<span
-    id="levelProgress"
-    style="
-        font-size:18px;
-        font-weight:700;
-        color:#1e3a8a;
-    ">
-    Level 1
-</span>
+<div
+id="levelProgress"
+style="
+font-size:20px;
+font-weight:800;
+margin-bottom:10px;
+">
+Level 1
+</div>
 
+<div style="
+width:100%;
+background:#e5e7eb;
+border-radius:16px;
+height:14px;
+overflow:hidden;
+">
 
 <div
-    style="
-        width:100%;
-        background:#dbeafe;
-        border-radius:12px;
-        height:14px;
-        overflow:hidden;
-        margin-top:10px;
-        margin-bottom:10px;
-    ">
-
-    <div
-        id="xpBar"
-        style="
-            width:0%;
-            height:14px;
-            background:#2563eb;
-            border-radius:12px;
-            min-width:12px;
-        ">
-    </div>
-
-</div>
-
-<div id="xpText">
-  XP: 0 / 100
+id="xpBar"
+style="
+width:0%;
+height:14px;
+background:
+linear-gradient(
+90deg,
+#2563eb,
+#3b82f6
+);
+border-radius:16px;
+">
 </div>
 
 </div>
 
+<div
+id="xpText"
+style="
+margin-top:10px;
+font-weight:600;
+">
+XP: 0 / 100
+</div>
+
+<div style="
+margin-top:10px;
+font-size:14px;
+color:#6b7280;
+">
+Next Level: Level 2
+</div>
 
 </div>
 
@@ -221,39 +349,91 @@ margin-bottom:8px;
 <h3>📺 Activity Status</h3>
 
 <div class="stat">
-Ads Remaining: 10 / 10
+🎬 Ads Remaining:
+10 / 10
 </div>
 
-<div>
-Daily Streak Active
+<div class="stat">
+🔥 Daily Streak:
+Active
 </div>
 
 </div>
 
-<h3 style="margin-bottom:12px;">
-Quick Actions
+<h3 style="
+margin-bottom:12px;
+font-size:22px;
+">
+⚡ Quick Actions
 </h3>
 
 <div class="quick-actions">
 
-<div class="action-btn" onclick="watchAd()">
-🎬<br>
+<div
+class="action-btn"
+onclick="watchAd()">
+
+🎬<br><br>
 Watch Ads
+
 </div>
 
-<div class="action-btn" onclick="dailyCheckin()">
-📅<br>
+<div
+class="action-btn"
+onclick="dailyCheckin()">
+
+📅<br><br>
 Check In
+
 </div>
 
-<div class="action-btn" onclick="showPage('marketplacePage')">
-🎁<br>
+<div
+class="action-btn"
+onclick="showPage('marketplacePage')">
+
+🎁<br><br>
 Rewards
+
 </div>
 
-<div class="action-btn" onclick="showPage('referralsPage')">
-👥<br>
+<div
+class="action-btn"
+onclick="showPage('referralsPage')">
+
+👥<br><br>
 Referrals
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>📣 Advertise With Us</h3>
+
+<p>
+Need views, followers, app installs,
+Telegram members or engagement?
+</p>
+
+<br>
+
+<p>
+Launch your campaign through
+Infinity Rewards.
+</p>
+
+<br>
+
+<div style="
+background:#ff7a00;
+color:white;
+padding:12px;
+border-radius:14px;
+text-align:center;
+font-weight:700;
+">
+Contact Admin
 </div>
 
 </div>
@@ -281,24 +461,8 @@ Referrals
 </div>
 
 <div>
-250,000 Coins
-</div>
+250,000
 
-</div>
-
-</div>
-
-<div class="card">
-
-<h3>📜 Recent Activity</h3>
-
-<div id="history">
-No transactions yet
-</div>
-
-</div>
-
-</div>
 
 <!-- EARN PAGE -->
 
