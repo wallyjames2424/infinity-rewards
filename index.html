@@ -406,6 +406,7 @@ const SUPABASE_KEY =
 let coins = localStorage.getItem('coins') || 0;
 let history = JSON.parse(localStorage.getItem('history')) || [];
 let streak = localStorage.getItem('streak') || 0;
+loadProfile();
 
 document.getElementById('balance').innerText = coins;
 
@@ -413,6 +414,36 @@ document.getElementById('streak').innerText =
 `🔥 Streak: ${streak}`;
 
 updateHistory();
+async function loadProfile() {
+
+    try {
+
+        const response = await fetch('/api/profile');
+
+        const result = await response.json();
+
+        if (
+            result.success &&
+            result.data &&
+            result.data.length > 0
+        ) {
+
+            const user = result.data[0];
+
+            coins = user.coin_balance || 0;
+
+            document.getElementById('balance').innerText =
+                coins;
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+}
 
 function showPage(page){
 
