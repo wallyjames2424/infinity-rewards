@@ -435,9 +435,11 @@ async function loadProfile() {
 
     try {
 
-        const response = await fetch('/api/profile');
+        const response =
+            await fetch('/api/profile');
 
-        const result = await response.json();
+        const result =
+            await response.json();
 
         if (
             result.success &&
@@ -445,22 +447,66 @@ async function loadProfile() {
             result.data.length > 0
         ) {
 
-            const user = result.data[0];
+            const user =
+                result.data[0];
 
-            coins = user.coin_balance || 0;
+            coins =
+                user.coin_balance || 0;
 
-            document.getElementById('balance').innerText =
-                coins;
+            const xp =
+                user.xp_balance || 0;
+
+            const level =
+                user.current_level || 1;
+
+            streak =
+                user.streak || 0;
+
+            document
+                .getElementById('balance')
+                .innerText = coins;
+
+            document
+                .getElementById('streak')
+                .innerText =
+                `🔥 Streak: ${streak}`;
+
+            document
+                .getElementById('level')
+                .innerText =
+                `Level ${level}`;
+
+            document
+                .getElementById('levelProgress')
+                .innerText =
+                `Level ${level}`;
+
+            const xpPercent =
+                Math.min(
+                    (xp / 100) * 100,
+                    100
+                );
+
+            document
+                .getElementById('xpBar')
+                .style.width =
+                xpPercent + '%';
+
+            document
+                .getElementById('xpText')
+                .innerText =
+                `XP: ${xp} / 100`;
 
         }
 
-    } catch (error) {
+    } catch(error){
 
         console.error(error);
 
     }
 
 }
+
 
 function showPage(page){
 
