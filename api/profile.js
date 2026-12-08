@@ -1,4 +1,3 @@
-
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -8,10 +7,11 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
   try {
+
     const { data, error } = await supabase
-      .from('users')
+      .from('user_profiles')
       .select('*')
-      .limit(1);
+      .limit(5);
 
     if (error) {
       return res.status(500).json({
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      data
+      data: data
     });
 
   } catch (error) {
