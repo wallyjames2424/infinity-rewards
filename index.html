@@ -148,9 +148,20 @@ margin-bottom:8px;
 <span id="level">Level 1</span>
 
 
-<span id="streak">
-🔥 Streak: 0
-</span>
+<div
+    id="streak"
+    style="
+        background:#111;
+        color:#fff;
+        padding:8px 15px;
+        border-radius:20px;
+        font-weight:600;
+        display:inline-block;
+        border:1px solid #333;
+    ">
+    🔥 Streak: 0
+</div>
+
 
 </div>
 
@@ -161,17 +172,39 @@ margin-bottom:8px;
 <h3>⭐ Level Progress</h3>
 
 <div>
-<span id="levelProgress">Level 1</span>
-<div class="progress">
-  <div
-    id="xpBar"
+<span
+    id="levelProgress"
     style="
-      width:0%;
-      height:12px;
-      background:#00ff88;
-      border-radius:10px;
+        font-size:18px;
+        font-weight:700;
+        color:#1e3a8a;
     ">
-  </div>
+    Level 1
+</span>
+
+
+<div
+    style="
+        width:100%;
+        background:#dbeafe;
+        border-radius:12px;
+        height:14px;
+        overflow:hidden;
+        margin-top:10px;
+        margin-bottom:10px;
+    ">
+
+    <div
+        id="xpBar"
+        style="
+            width:0%;
+            height:14px;
+            background:#2563eb;
+            border-radius:12px;
+            min-width:12px;
+        ">
+    </div>
+
 </div>
 
 <div id="xpText">
