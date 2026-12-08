@@ -1,13 +1,17 @@
 
-export default function handler(req, res) {
-  res.status(200).json({
-    success: true,
-    project: "Infinity Rewards",
-    user: {
-      username: "testuser",
-      coins: 130,
-      level: 1
-    }
-  });
+export default async function handler(req, res) {
+  try {
+    return res.status(200).json({
+      success: true,
+      env: {
+        hasUrl: !!process.env.SUPABASE_URL,
+        hasSecret: !!process.env.SUPABASE_SECRET_KEY
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
 }
-
