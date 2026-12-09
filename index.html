@@ -1470,40 +1470,40 @@ async function loadRewards() {
 
             let html = '';
 
-            result.redemptions.forEach(
-                redemption => {
+        result.redemptions.forEach(
+    redemption => {
 
-                    html += `
-    <div class="product-card">
+        html += `
+            <div class="product-card">
 
-        <div style="
-            font-weight:700;
-            margin-bottom:8px;
-            font-size:18px;
-        ">
-            🎁 ${redemption.rewards?.name || 'Reward'}
-        </div>
+                <div style="
+                    font-weight:700;
+                    margin-bottom:8px;
+                    font-size:18px;
+                ">
+                    🎁 ${redemption.rewards?.name || 'Reward'}
+                </div>
 
-        <div>
-            🪙 ${Number(
-                redemption.coins_spent
-            ).toLocaleString()} Coins
-        </div>
+                <div>
+                    🪙 ${Number(
+                        redemption.coins_spent
+                    ).toLocaleString()} Coins
+                </div>
 
-        <div style="
-            margin-top:8px;
-            color:#b45309;
-            font-weight:600;
-        ">
-            🟡 ${redemption.status}
-        </div>
+                <div style="
+                    margin-top:8px;
+                    color:#b45309;
+                    font-weight:600;
+                ">
+                    🟡 ${redemption.status}
+                </div>
 
-    </div>
-`;
+            </div>
+        `;
 
+    }
+);
 
-                }
-            );
 
             container.innerHTML =
                 html;
