@@ -1148,6 +1148,10 @@ document.getElementById(
 document.getElementById(
 'profileCoins'
 ).innerText = coins;
+    
+document.getElementById(
+'profileXP'
+).innerText = xp;
 
 document.getElementById(
 'level'
@@ -1368,10 +1372,12 @@ async function loadRewards() {
                             <br>
 
                             <div
-                                class="action-card"
-                            >
-                                Redeem
-                            </div>
+    class="action-card"
+    onclick="redeemReward(${reward.id})"
+>
+    Redeem
+</div>
+
 
                         </div>
                     `;
@@ -1394,6 +1400,43 @@ async function loadRewards() {
 
 }
 
+   async function redeemReward(rewardId) {
+
+    try {
+
+        const response = await fetch(
+            '/api/redeem',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type':
+                    'application/json'
+                },
+                body: JSON.stringify({
+                    userId: 1,
+                    rewardId: rewardId
+                })
+            }
+        );
+
+        const result =
+            await response.json();
+
+        alert(
+            result.message ||
+            result.error
+        );
+
+    } catch(error) {
+
+        alert(
+            'Redemption failed'
+        );
+
+    }
+
+}
+ 
 </script>
 
 </body>
