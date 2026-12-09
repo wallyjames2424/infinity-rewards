@@ -1001,9 +1001,18 @@ Copy Code
 Referral Rules
 </div>
 
-<p>✅ Watch 10 ads</p>
-<p>✅ Stay active for 3 days</p>
-<p>✅ Referral becomes qualified</p>
+<p id="referralAdsRule">
+✅ Loading referral requirements...
+</p>
+
+<p id="referralBonusRule">
+✅ Loading referral reward...
+</p>
+
+<p>
+✅ Referral becomes qualified
+</p>
+
 
 </div>
 
@@ -1264,6 +1273,21 @@ document.getElementById(
 ).innerText =
 result.settings.contact_email ||
 'Not Available';
+const referralAds =
+result.settings.referral_activation_ads || 10;
+
+const referralBonus =
+result.settings.referral_bonus || 500;
+
+document.getElementById(
+'referralAdsRule'
+).innerText =
+`✅ Watch ${referralAds} ads`;
+
+document.getElementById(
+'referralBonusRule'
+).innerText =
+`✅ Earn ${referralBonus} bonus coins`;
 
 }
 
