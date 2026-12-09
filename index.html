@@ -810,7 +810,10 @@ Today's Progress
 <div class="action-icon">🎬</div>
 Watch Ads
 <br><br>
-<strong>+20 Coins</strong>
+<strong id="adRewardText">
++20 Coins
+</strong>
+
 </div>
 
 <br>
@@ -819,7 +822,10 @@ Watch Ads
 <div class="action-icon">📅</div>
 Daily Check-In
 <br><br>
-<strong>+5 XP</strong>
+<strong id="xpRewardText">
++5 XP
+</strong>
+
 </div>
 
 <br>
@@ -1288,6 +1294,22 @@ document.getElementById(
 'referralBonusRule'
 ).innerText =
 `✅ Earn ${referralBonus} bonus coins`;
+
+  const adReward =
+result.settings.ad_reward_coins || 20;
+
+const xpReward =
+result.settings.xp_per_checkin || 5;
+
+document.getElementById(
+'adRewardText'
+).innerText =
+`+${adReward} Coins`;
+
+document.getElementById(
+'xpRewardText'
+).innerText =
+`+${xpReward} XP`;
 
 }
 
