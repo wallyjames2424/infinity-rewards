@@ -643,26 +643,42 @@ Referrals
 📣 Advertise With Us
 </div>
 
-<p>
-Need views, followers, app installs,
-Telegram members or engagement?
+<p id="contactMessage">
+Need promotion? Contact us today.
 </p>
 
 <br>
 
-<div
-style="
-background:#ff7a00;
-color:white;
-padding:14px;
-border-radius:14px;
-font-weight:700;
-text-align:center;
-">
-Contact Admin
+<div id="contactOptions">
+
+<div class="product-card">
+📱 WhatsApp
+<br><br>
+<span id="contactWhatsapp">
+Loading...
+</span>
+</div>
+
+<div class="product-card">
+📢 Telegram
+<br><br>
+<span id="contactTelegram">
+Loading...
+</span>
+</div>
+
+<div class="product-card">
+📧 Email
+<br><br>
+<span id="contactEmail">
+Loading...
+</span>
 </div>
 
 </div>
+
+</div>
+
 
 <!-- FEATURED REWARDS -->
 
@@ -1259,6 +1275,7 @@ await response.json();
 if(result.success){
 
 loadProfile();
+loadSettings();
 
 alert(
 `Daily Check-In Complete!`
