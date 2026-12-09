@@ -1275,6 +1275,55 @@ await response.json();
 if(result.success){
 
 loadProfile();
+  async function loadSettings(){
+
+try{
+
+const response =
+await fetch('/api/settings');
+
+const result =
+await response.json();
+
+if(
+result.success &&
+result.settings
+){
+
+document.getElementById(
+'contactMessage'
+).innerText =
+result.settings.contact_message ||
+'Need promotion? Contact us today.';
+
+document.getElementById(
+'contactWhatsapp'
+).innerText =
+result.settings.contact_whatsapp ||
+'Not Available';
+
+document.getElementById(
+'contactTelegram'
+).innerText =
+result.settings.contact_telegram ||
+'Not Available';
+
+document.getElementById(
+'contactEmail'
+).innerText =
+result.settings.contact_email ||
+'Not Available';
+
+}
+
+}catch(error){
+
+console.error(error);
+
+}
+
+}
+
 loadSettings();
 
 alert(
