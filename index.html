@@ -860,79 +860,21 @@ REDEEM YOUR COINS
 
 </div>
 
-<div class="product-card">
-
-<div class="reward-title">
-📶 Airtime
-</div>
-
-<div class="coin-badge">
-10,000 Coins
-</div>
-
-<br>
-
-<div class="action-card">
-Redeem
-</div>
-
-</div>
+<div id="marketplaceRewards">
 
 <div class="product-card">
 
 <div class="reward-title">
-🌐 Data Bundle
-</div>
-
-<div class="coin-badge">
-15,000 Coins
-</div>
-
-<br>
-
-<div class="action-card">
-Redeem
-</div>
-
-</div>
-
-<div class="product-card">
-
-<div class="reward-title">
-🎫 Gift Card
-</div>
-
-<div class="coin-badge">
-50,000 Coins
-</div>
-
-<br>
-
-<div class="action-card">
-Redeem
-</div>
-
-</div>
-
-<div class="product-card">
-
-<div class="reward-title">
-📱 Samsung A15
-</div>
-
-<div class="coin-badge">
-250,000 Coins
-</div>
-
-<br>
-
-<div class="action-card">
-Redeem
+Loading rewards...
 </div>
 
 </div>
 
 </div>
+
+</div>
+
+
 
 <!-- REFERRALS -->
 
@@ -1165,6 +1107,8 @@ let history = [];
 
 loadProfile();
 loadSettings();
+loadRewards();
+
 
 async function loadProfile(){
 
@@ -1375,12 +1319,78 @@ if(result.success){
 
 loadProfile();
 loadSettings();
+loadRewards();
+
 
 alert(
 `Daily Check-In Complete!`
 );
 
 }
+
+}
+async function loadRewards() {
+
+    try {
+
+        const response =
+            await fetch('/api/rewards');
+
+        const result =
+            await response.json();
+
+        if (
+            result.success &&
+            result.rewards
+        ) {
+
+            const container =
+                document.getElementById(
+                    'marketplaceRewards'
+                );
+
+            let html = '';
+
+            result.rewards.forEach(
+                reward => {
+
+                    html += `
+                        <div class="product-card">
+
+                            <div class="reward-title">
+                                ${reward.name}
+                            </div>
+
+                            <div class="coin-badge">
+                                ${Number(reward.coin_cost).toLocaleString()} Coins
+                            </div>
+
+                            <br>
+
+                            <div
+                                class="action-card"
+                            >
+                                Redeem
+                            </div>
+
+                        </div>
+                    `;
+
+                }
+            );
+
+            container.innerHTML = html;
+
+        }
+
+    } catch(error) {
+
+        console.error(
+            'Rewards Error:',
+            error
+        );
+
+    }
 
 }
 
