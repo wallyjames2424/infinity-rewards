@@ -1060,9 +1060,10 @@ Account Status
 Reward History
 </div>
 
-<p>
-Coming Soon
-</p>
+<div id="rewardHistory">
+Loading history...
+</div>
+
 
 </div>
 
@@ -1108,6 +1109,8 @@ let history = [];
 loadProfile();
 loadSettings();
 loadRewards();
+loadRedemptions();
+
 
 
 async function loadProfile(){
@@ -1324,6 +1327,8 @@ if(result.success){
 loadProfile();
 loadSettings();
 loadRewards();
+loadRedemptions();
+
 
 
 alert(
@@ -1441,7 +1446,70 @@ async function loadRewards() {
 
 }
 
- 
+ async function loadRedemptions() {
+
+    try {
+
+        const response =
+            await fetch(
+                '/api/redemptions'
+            );
+
+        const result =
+            await response.json();
+
+        if (
+            result.success &&
+            result.redemptions
+        ) {
+
+            const container =
+                document.getElementById(
+                    'rewardHistory'
+                );
+
+            let html = '';
+
+            result.redemptions.forEach(
+                redemption => {
+
+                    html += `
+                        <div class="product-card">
+
+                            <div>
+                                Reward ID:
+                                ${redemption.reward_id}
+                            </div>
+
+                            <div>
+                                Coins:
+                                ${redemption.coins_spent}
+                            </div>
+
+                            <div>
+                                Status:
+                                ${redemption.status}
+                            </div>
+
+                        </div>
+                    `;
+
+                }
+            );
+
+            container.innerHTML =
+                html;
+
+        }
+
+    } catch(error) {
+
+        console.error(error);
+
+    }
+
+}
+
 </script>
 
 </body>
