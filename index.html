@@ -1420,20 +1420,25 @@ async function loadRewards() {
         );
 
         const result =
-            await response.json();
+    await response.json();
 
-        alert(
-            result.message ||
-            result.error
-        );
+console.log(result);
 
-    } catch(error) {
+alert(
+    JSON.stringify(result)
+);
 
-        alert(
-            'Redemption failed'
-        );
 
-    }
+    
+catch(error) {
+
+    alert(
+        error.message
+    );
+
+    console.error(error);
+
+}
 
 }
  
