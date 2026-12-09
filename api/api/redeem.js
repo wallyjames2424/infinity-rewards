@@ -45,11 +45,58 @@ export default async function handler(req, res) {
       });
     }
 
-  return res.status(200).json({
+  // Create redemption record
+
+const redemptionResult =
+await supabase
+  .from('redemptions')
+  .insert([
+    {
+      user_id: user.id,
+      reward_id: reward.id,
+      coins_spent: reward.coin_cost,
+      status: 'pending'
+    }
+  ]);
+
+if (redemptionResult.error) {
+
+  return res.status(500).json({
+    success: false,
+    error:
+      redemptionResult.error.message
+  });
+
+}
+
+// Deduct coins
+
+const updateResult =
+await supabase
+  .from('user_profiles')
+  .update({
+    coin_balance:
+      user.coin_balance -
+      reward.coin_cost
+  })
+  .eq('id', user.id);
+
+if (updateResult.error) {
+
+  return res.status(500).json({
+    success: false,
+    error:
+      updateResult.error.message
+  });
+
+}
+
+return res.status(200).json({
   success: true,
-  user,
-  reward
+  message:
+    'Redemption submitted successfully'
 });
+
 
 
   } catch(error) {
