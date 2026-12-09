@@ -1420,27 +1420,26 @@ async function loadRewards() {
         );
 
         const result =
-    await response.json();
+            await response.json();
 
-console.log(result);
+        console.log(result);
 
-alert(
-    JSON.stringify(result)
-);
+        alert(
+            JSON.stringify(result)
+        );
 
+    } catch(error) {
 
-    
-catch(error) {
+        alert(
+            error.message
+        );
 
-    alert(
-        error.message
-    );
+        console.error(error);
 
-    console.error(error);
-
-}
+    }
 
 }
+
  
 </script>
 
