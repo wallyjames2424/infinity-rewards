@@ -6,17 +6,17 @@ const supabase = createClient(
 );
 
 export default async function handler(req, res) {
-
   try {
+    if (req.method !== 'POST') {
+      return res.status(405).json({
+        success: false,
+        error: 'POST only'
+      });
+    }
 
-    return res.status(200).json({
-  success: true,
-  body: req.body
-});
-
+    const { id, username, first_name } = req.body || {};
 
     // Validation
-
     if (!id) {
       return res.status(400).json({
         success: false,
@@ -25,18 +25,20 @@ export default async function handler(req, res) {
     }
 
     // Check if user already exists
-
-    const {
-      data: existingUser,
-      error: existingError
-    } = await supabase
+    const { data: existingUser, error: existingError } = await supabase
       .from('user_profiles')
       .select('*')
       .eq('telegram_id', id)
-      .single();
+      .maybeSingle();
+
+    if (existingError) {
+      return res.status(500).json({
+        success: false,
+        error: existingError.message
+      });
+    }
 
     // Existing user found
-
     if (existingUser) {
       return res.status(200).json({
         success: true,
@@ -44,32 +46,12 @@ export default async function handler(req, res) {
       });
     }
 
-    // Ignore "no rows" error
-    if (
-      existingError &&
-      !existingError.message.includes('0 rows')
-    ) {
-      return res.status(500).json({
-        success: false,
-        error: existingError.message
-      });
-    }
-
     // Create referral code
-
     const referralCode =
-      'INF' +
-      Math.floor(
-        10000 +
-        Math.random() * 90000
-      );
+      'INF' + Math.floor(10000 + Math.random() * 90000);
 
     // Create new user
-
-    const {
-      data: newUser,
-      error: createError
-    } = await supabase
+    const { data: newUser, error: createError } = await supabase
       .from('user_profiles')
       .insert([
         {
@@ -94,18 +76,4 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      user: newUser
-    });
-
-  } catch (error) {
-
-    return res.status(500).json({
-      success: false,
-      error: error.message
-    });
-
-  }
-
-}
+    return res.st
