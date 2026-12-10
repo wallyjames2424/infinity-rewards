@@ -1319,24 +1319,36 @@ document
 
 }
 
-async function watchAd(){
 
-const response =
-await fetch('/api/watch-ad');
+async function watchAd() {
 
-const result =
-await response.json();
+    try {
 
-if(result.success){
+        await show_12464354();
 
-loadProfile();
+        const response =
+            await fetch('/api/watch-ad');
 
-    showToast(
-`✅ You earned ${result.reward} coins`
-);
+        const result =
+            await response.json();
 
+        if(result.success){
 
-}
+            loadProfile();
+
+            showToast(
+                `✅ You earned ${result.reward} coins`
+            );
+
+        }
+
+    } catch(error) {
+
+        showToast(
+            'Ad was not completed'
+        );
+
+    }
 
 }
 
