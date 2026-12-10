@@ -933,7 +933,10 @@ background:var(--orange);
 Your Referral Code
 </div>
 
-<h2>INF12345</h2>
+<h2 id="referralCode">
+Loading...
+</h2>
+
 
 <br>
 
@@ -1155,6 +1158,11 @@ document.getElementById(
 document.getElementById(
 'profileXP'
 ).innerText = xp;
+
+    document.getElementById(
+'referralCode'
+).innerText =
+user.referral_code || 'No Code';
 
 document.getElementById(
 'level'
