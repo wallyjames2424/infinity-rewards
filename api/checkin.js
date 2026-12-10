@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { verifyTelegram } from './_verify.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -14,12 +15,12 @@ export default async function handler(req, res) {
       });
     }
 
-    const { telegram_id } = req.body || {};
+    const tgUser = verifyTelegram(req);
 
-    if (!telegram_id) {
-      return res.status(400).json({
+    if (!tgUser || !tgUser.id) {
+      return res.status(401).json({
         success: false,
-        error: 'telegram_id missing'
+        error: 'Unauthorized'
       });
     }
 
@@ -31,7 +32,7 @@ export default async function handler(req, res) {
     const { data: user, error: userError } = await supabase
       .from('user_profiles')
       .select('*')
-      .eq('telegram_id', telegram_id)
+      .eq('telegram_id', tgUser.id)
       .maybeSingle();
 
     if (userError) throw userError;
@@ -60,7 +61,6 @@ export default async function handler(req, res) {
 
     const newXp = (user.xp_balance || 0) + activity.reward_amount;
 
-    // Streak continues only if the last check-in was yesterday
     const newStreak =
       user.last_checkin === yesterday ? (user.streak || 0) + 1 : 1;
 
