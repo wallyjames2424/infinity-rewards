@@ -1151,13 +1151,13 @@ await response.json();
 
     if(
 result.success &&
-result.data
+result.data &&
+result.data.length > 0
 ){
 
 
 const user =
-result.data;
-
+result.data[0];
 
 
 
