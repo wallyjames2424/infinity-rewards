@@ -1,7 +1,8 @@
 {
   "name": "infinity-rewards",
   "version": "1.0.0",
+  "type": "module",
   "dependencies": {
-    "@supabase/supabase-js": "^2.50.0"
+    "@supabase/supabase-js": "^2.45.0"
   }
 }
