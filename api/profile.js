@@ -9,10 +9,11 @@ export default async function handler(req, res) {
   try {
     const { data, error } = await supabase
       
-.from('user_profiles')
-.select('*')
-.eq('telegram_id', 999999)
-.single();
+const { data, error } = await supabase
+  .from('user_profiles')
+  .select('*')
+  .limit(5);
+
 
     if (error) {
       return res.status(500).json({
