@@ -7,7 +7,7 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
   try {
-    const { data, error } = await supabase
+  
       
 const { data, error } = await supabase
   .from('user_profiles')
