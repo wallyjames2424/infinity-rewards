@@ -1,12 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
+import { getSettings, num } from './_settings.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SECRET_KEY
 );
-
-const DAILY_AD_LIMIT = 10;
 
 export default async function handler(req, res) {
   try {
@@ -49,6 +48,10 @@ export default async function handler(req, res) {
 
     if (activityError) throw activityError;
 
+    const settings = await getSettings();
+    const reward = num(settings, 'ad_reward_coins', activity.reward_amount);
+    const dailyLimit = num(settings, 'daily_ad_limit', 10);
+
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
 
@@ -59,22 +62,16 @@ export default async function handler(req, res) {
       .eq('activity_id', activity.id)
       .gte('completed_at', startOfDay.toISOString());
 
-    if (countError) {
-      console.error('count error:', countError);
-      throw new Error(
-        'count: ' + (countError.message || countError.code || 'unknown')
-      );
-    }
+    if (countError) throw countError;
 
-    if ((todayLogs || []).length >= DAILY_AD_LIMIT) {
+    if ((todayLogs || []).length >= dailyLimit) {
       return res.status(400).json({
         success: false,
         error: 'Daily ad limit reached'
       });
     }
 
-    const newBalance =
-      (user.coin_balance || 0) + activity.reward_amount;
+    const newBalance = (user.coin_balance || 0) + reward;
 
     const { error: updateError } = await supabase
       .from('user_profiles')
@@ -88,7 +85,7 @@ export default async function handler(req, res) {
       .insert({
         user_id: user.id,
         activity_id: activity.id,
-        reward_given: activity.reward_amount,
+        reward_given: reward,
         completed_at: new Date().toISOString()
       });
 
@@ -96,7 +93,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      reward: activity.reward_amount,
+      reward,
       newBalance
     });
   } catch (error) {
