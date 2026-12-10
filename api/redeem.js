@@ -6,30 +6,39 @@ const supabase = createClient(
 );
 
 export default async function handler(req, res) {
-
   try {
+    if (req.method !== 'POST') {
+      return res.status(405).json({
+        success: false,
+        error: 'POST only'
+      });
+    }
 
-    const { userId, rewardId } = req.body;
+    const { telegram_id, rewardId } = req.body || {};
 
-    // Get user
+    if (!telegram_id || !rewardId) {
+      return res.status(400).json({
+        success: false,
+        error: 'telegram_id and rewardId required'
+      });
+    }
 
-    const {
-      data: user
-    } = await supabase
+    const { data: user, error: userError } = await supabase
       .from('user_profiles')
       .select('*')
-      .eq('id', userId)
-      .single();
+      .eq('telegram_id', telegram_id)
+      .maybeSingle();
 
-    // Get reward
+    if (userError) throw userError;
 
-    const {
-      data: reward
-    } = await supabase
+    const { data: reward, error: rewardError } = await supabase
       .from('rewards')
       .select('*')
       .eq('id', rewardId)
-      .single();
+      .eq('active', true)
+      .maybeSingle();
+
+    if (rewardError) throw rewardError;
 
     if (!user || !reward) {
       return res.status(400).json({
@@ -38,74 +47,67 @@ export default async function handler(req, res) {
       });
     }
 
-    if (user.coin_balance < reward.coin_cost) {
+    const balance = user.coin_balance || 0;
+
+    if (balance < reward.coin_cost) {
       return res.status(400).json({
         success: false,
         error: 'Insufficient coins'
       });
     }
 
-  // Create redemption record
+    // Deduct coins first. The .eq on coin_balance makes this fail
+    // if the balance changed since we read it (double-tap protection).
+    const { data: updated, error: updateError } = await supabase
+      .from('user_profiles')
+      .update({ coin_balance: balance - reward.coin_cost })
+      .eq('id', user.id)
+      .eq('coin_balance', balance)
+      .select()
+      .maybeSingle();
 
-const redemptionResult =
-await supabase
-  .from('redemptions')
-  .insert([
-    {
-      user_id: user.id,
-      reward_id: reward.id,
-      coins_spent: reward.coin_cost,
-      status: 'pending'
+    if (updateError) throw updateError;
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        error: 'Balance changed, please try again'
+      });
     }
-  ]);
 
-if (redemptionResult.error) {
+    // Record the redemption; refund if this fails
+    const { error: redemptionError } = await supabase
+      .from('redemptions')
+      .insert([
+        {
+          user_id: user.id,
+          reward_id: reward.id,
+          coins_spent: reward.coin_cost,
+          status: 'pending'
+        }
+      ]);
 
-  return res.status(500).json({
-    success: false,
-    error:
-      redemptionResult.error.message
-  });
+    if (redemptionError) {
+      await supabase
+        .from('user_profiles')
+        .update({ coin_balance: balance })
+        .eq('id', user.id);
 
-}
+      return res.status(500).json({
+        success: false,
+        error: redemptionError.message
+      });
+    }
 
-// Deduct coins
-
-const updateResult =
-await supabase
-  .from('user_profiles')
-  .update({
-    coin_balance:
-      user.coin_balance -
-      reward.coin_cost
-  })
-  .eq('id', user.id);
-
-if (updateResult.error) {
-
-  return res.status(500).json({
-    success: false,
-    error:
-      updateResult.error.message
-  });
-
-}
-
-return res.status(200).json({
-  success: true,
-  message:
-    'Redemption submitted successfully'
-});
-
-
-
-  } catch(error) {
-
+    return res.status(200).json({
+      success: true,
+      message: 'Redemption submitted successfully',
+      newBalance: updated.coin_balance
+    });
+  } catch (error) {
     return res.status(500).json({
       success: false,
       error: error.message
     });
-
   }
-
 }
