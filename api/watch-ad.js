@@ -57,7 +57,7 @@ export default async function handler(req, res) {
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .eq('activity_id', activity.id)
-      .gte('created_at', startOfDay.toISOString());
+            .gte('completed_at', startOfDay.toISOString());
 
     if (countError) throw countError;
 
@@ -78,10 +78,11 @@ export default async function handler(req, res) {
 
     if (updateError) throw updateError;
 
-    await supabase.from('activity_logs').insert({
+        await supabase.from('activity_logs').insert({
       user_id: user.id,
       activity_id: activity.id,
-      reward_given: activity.reward_amount
+      reward_given: activity.reward_amount,
+      completed_at: new Date().toISOString()
     });
 
     return res.status(200).json({
