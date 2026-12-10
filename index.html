@@ -1172,7 +1172,7 @@ async function loadProfile(){
 try{
 
 const response =
-await fetch('/api/profile');
+await fetch('/api/profile?telegram_id=' + tgUser.id);
 
 const result =
 await response.json();
