@@ -52,16 +52,21 @@ export default async function handler(req, res) {
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
 
-    const { count, error: countError } = await supabase
+    const { data: todayLogs, error: countError } = await supabase
       .from('activity_logs')
-      .select('*', { count: 'exact', head: true })
+      .select('id')
       .eq('user_id', user.id)
       .eq('activity_id', activity.id)
       .gte('completed_at', startOfDay.toISOString());
 
-    if (countError) throw countError;
+    if (countError) {
+      console.error('count error:', countError);
+      throw new Error(
+        'count: ' + (countError.message || countError.code || 'unknown')
+      );
+    }
 
-    if ((count || 0) >= DAILY_AD_LIMIT) {
+    if ((todayLogs || []).length >= DAILY_AD_LIMIT) {
       return res.status(400).json({
         success: false,
         error: 'Daily ad limit reached'
@@ -95,6 +100,8 @@ export default async function handler(req, res) {
       newBalance
     });
   } catch (error) {
+    console.error('watch-ad error:', error);
+
     return res.status(500).json({
       success: false,
       error: error.message
