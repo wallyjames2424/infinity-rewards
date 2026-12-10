@@ -1116,6 +1116,17 @@ loadSettings();
 loadRewards();
 loadRedemptions();
 
+const referralCode =
+    getReferralCode();
+
+if (referralCode) {
+
+    localStorage.setItem(
+        'pendingReferral',
+        referralCode
+    );
+
+}
 
 
 async function loadProfile(){
@@ -1552,6 +1563,16 @@ async function loadRewards() {
 
 }
 
+function getReferralCode() {
+
+    const params =
+        new URLSearchParams(
+            window.location.search
+        );
+
+    return params.get('ref');
+
+}
 
     function showToast(message) {
 
