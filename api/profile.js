@@ -7,13 +7,20 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
   try {
-  
-      
-const { data, error } = await supabase
-  .from('user_profiles')
-  .select('*')
-  .limit(5);
+    const telegramId = req.query.telegram_id;
 
+    if (!telegramId) {
+      return res.status(400).json({
+        success: false,
+        error: 'telegram_id missing'
+      });
+    }
+
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('telegram_id', telegramId)
+      .maybeSingle();
 
     if (error) {
       return res.status(500).json({
@@ -24,9 +31,8 @@ const { data, error } = await supabase
 
     return res.status(200).json({
       success: true,
-      data
+      data: data ? [data] : []
     });
-
   } catch (error) {
     return res.status(500).json({
       success: false,
