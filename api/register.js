@@ -16,7 +16,6 @@ export default async function handler(req, res) {
 
     const { id, username, first_name } = req.body || {};
 
-    // Validation
     if (!id) {
       return res.status(400).json({
         success: false,
@@ -24,7 +23,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Check if user already exists
     const { data: existingUser, error: existingError } = await supabase
       .from('user_profiles')
       .select('*')
@@ -38,7 +36,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Existing user found
     if (existingUser) {
       return res.status(200).json({
         success: true,
@@ -46,11 +43,9 @@ export default async function handler(req, res) {
       });
     }
 
-    // Create referral code
     const referralCode =
       'INF' + Math.floor(10000 + Math.random() * 90000);
 
-    // Create new user
     const { data: newUser, error: createError } = await supabase
       .from('user_profiles')
       .insert([
@@ -76,4 +71,14 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.st
+    return res.status(200).json({
+      success: true,
+      user: newUser
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+}
