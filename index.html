@@ -1359,35 +1359,31 @@ document
 
 
 async function watchAd() {
+  try {
+    await show_12464354();
+  } catch (error) {
+    showToast('Ad was not completed');
+    return;
+  }
 
-    try {
+  try {
+    const response = await fetch('/api/watch-ad', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telegram_id: tgUser?.id })
+    });
 
-        await show_12464354();
+    const result = await response.json();
 
-        const response =
-            await fetch('/api/watch-ad');
-
-        const result =
-            await response.json();
-
-        if(result.success){
-
-            loadProfile();
-
-            showToast(
-                `✅ You earned ${result.reward} coins`
-            );
-
-        }
-
-    } catch(error) {
-
-        showToast(
-            'Ad was not completed'
-        );
-
+    if (result.success) {
+      loadProfile();
+      showToast(`✅ You earned ${result.reward} coins`);
+    } else {
+      showToast(result.error || 'Could not credit reward');
     }
-
+  } catch (e) {
+    showToast(e.message);
+  }
 }
 
 
