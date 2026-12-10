@@ -8,7 +8,20 @@
 <title>Infinity Rewards V4</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
+<script>
+(function () {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function (url, options) {
+    options = options || {};
+    if (typeof url === 'string' && url.startsWith('/api/')) {
+      options.headers = Object.assign({}, options.headers, {
+        'x-telegram-init-data': window.Telegram?.WebApp?.initData || ''
+      });
+    }
+    return originalFetch(url, options);
+  };
+})();
+</script>
     
 <script src='//libtl.com/sdk.js'
 data-zone='12464354'
