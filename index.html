@@ -1390,16 +1390,27 @@ async function watchAd() {
 
 }
 
-async function dailyCheckin(){
 
-const response =
-await fetch('/api/checkin');
+async function dailyCheckin() {
+  try {
+    const response = await fetch('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telegram_id: tgUser?.id })
+    });
 
-const result =
-await response.json();
+    const result = await response.json();
 
-if(result.success){
-
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Daily Check-In Complete!');
+    } else {
+      showToast(result.error || 'Check-in failed');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
 loadProfile();
 loadSettings();
 loadRewards();
