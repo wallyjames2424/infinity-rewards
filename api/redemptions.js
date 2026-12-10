@@ -6,61 +6,63 @@ const supabase = createClient(
 );
 
 export default async function handler(req, res) {
-
   try {
+    const telegramId = req.query.telegram_id;
 
-    const { data: redemptions, error } =
-  await supabase
-    .from('redemptions')
-    .select('*')
-    .order('created_at', {
-      ascending: false
-    });
-
-
-    if (error) {
-
-      return res.status(500).json({
+    if (!telegramId) {
+      return res.status(400).json({
         success: false,
-        error: error.message
+        error: 'telegram_id missing'
       });
-
     }
 
-    const { data: rewards } =
-  await supabase
-    .from('rewards')
-    .select('id,name');
+    const { data: user, error: userError } = await supabase
+      .from('user_profiles')
+      .select('id')
+      .eq('telegram_id', telegramId)
+      .maybeSingle();
 
-const rewardMap = {};
+    if (userError) throw userError;
 
-rewards.forEach(reward => {
-  rewardMap[reward.id] = reward.name;
-});
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        redemptions: []
+      });
+    }
 
-const enrichedRedemptions =
-  redemptions.map(redemption => ({
-    ...redemption,
-    reward_name:
-      rewardMap[
-        redemption.reward_id
-      ] || 'Unknown Reward'
-  }));
+    const { data: redemptions, error } = await supabase
+      .from('redemptions')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
 
-return res.status(200).json({
-  success: true,
-  redemptions:
-    enrichedRedemptions
-});
+    if (error) throw error;
 
+    const { data: rewards, error: rewardsError } = await supabase
+      .from('rewards')
+      .select('id,name');
 
-  } catch(error) {
+    if (rewardsError) throw rewardsError;
 
+    const rewardMap = {};
+    (rewards || []).forEach(reward => {
+      rewardMap[reward.id] = reward.name;
+    });
+
+    const enriched = (redemptions || []).map(redemption => ({
+      ...redemption,
+      reward_name: rewardMap[redemption.reward_id] || 'Unknown Reward'
+    }));
+
+    return res.status(200).json({
+      success: true,
+      redemptions: enriched
+    });
+  } catch (error) {
     return res.status(500).json({
       success: false,
       error: error.message
     });
-
   }
-
 }
