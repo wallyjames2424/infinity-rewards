@@ -1540,15 +1540,18 @@ async function loadRewards() {
             'referralCode'
         ).innerText;
 
+    const referralLink =
+        `${window.location.origin}?ref=${code}`;
+
     navigator.clipboard
-        .writeText(code);
+        .writeText(referralLink);
 
     showToast(
-    'Referral code copied'
-);
-
+        '✅ Referral link copied'
+    );
 
 }
+
 
     function showToast(message) {
 
