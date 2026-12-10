@@ -1006,7 +1006,7 @@ MEMBER DASHBOARD
 font-size:28px;
 font-weight:800;
 ">
-🥇 Wally
+🥇 <span id="profileName">Member</span>
 </div>
 
 <div style="
@@ -1186,7 +1186,8 @@ result.data.length > 0
 
 const user =
 result.data[0];
-
+document.getElementById('profileName').innerText =
+  user.first_name || user.username || 'Member';
 
 
 coins =
