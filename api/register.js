@@ -9,11 +9,11 @@ export default async function handler(req, res) {
 
   try {
 
-    const {
-      id,
-      username,
-      first_name
-    } = req.body;
+    return res.status(200).json({
+  success: true,
+  body: req.body
+});
+
 
     // Validation
 
