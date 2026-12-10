@@ -9,19 +9,14 @@ export default async function handler(req, res) {
 
   try {
 
-    const { data, error } =
-      await supabase
-        .from('redemptions')
-.select(`
-  *,
-  rewards (
-    name
-  )
-`)
+    const { data: redemptions, error } =
+  await supabase
+    .from('redemptions')
+    .select('*')
+    .order('created_at', {
+      ascending: false
+    });
 
-        .order('created_at', {
-          ascending: false
-        });
 
     if (error) {
 
@@ -32,10 +27,32 @@ export default async function handler(req, res) {
 
     }
 
-    return res.status(200).json({
-      success: true,
-      redemptions: data
-    });
+    const { data: rewards } =
+  await supabase
+    .from('rewards')
+    .select('id,name');
+
+const rewardMap = {};
+
+rewards.forEach(reward => {
+  rewardMap[reward.id] = reward.name;
+});
+
+const enrichedRedemptions =
+  redemptions.map(redemption => ({
+    ...redemption,
+    reward_name:
+      rewardMap[
+        redemption.reward_id
+      ] || 'Unknown Reward'
+  }));
+
+return res.status(200).json({
+  success: true,
+  redemptions:
+    enrichedRedemptions
+});
+
 
   } catch(error) {
 
