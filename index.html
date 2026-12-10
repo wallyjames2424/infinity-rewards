@@ -1539,13 +1539,44 @@ async function loadRewards() {
     navigator.clipboard
         .writeText(code);
 
-    alert(
-        'Referral code copied'
-    );
+    showToast(
+    'Referral code copied'
+);
+
 
 }
 
 </script>
+<div id="toast" style="
+position:fixed;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+background:#111827;
+color:white;
+padding:12px 20px;
+border-radius:12px;
+display:none;
+z-index:9999;
+font-weight:600;
+">
+</div>
+function showToast(message) {
+
+    const toast =
+        document.getElementById('toast');
+
+    toast.innerText = message;
+
+    toast.style.display = 'block';
+
+    setTimeout(() => {
+
+        toast.style.display = 'none';
+
+    }, 3000);
+
+}
 
 </body>
 </html>
