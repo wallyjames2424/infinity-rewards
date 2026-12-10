@@ -1119,31 +1119,6 @@ let coins = 0;
 let streak = 0;
 let history = [];
 
-const tg = window.Telegram?.WebApp;
-
-const telegramUser =
-    tg?.initDataUnsafe?.user;
-
-console.log(
-    'Telegram User:',
-    telegramUser
-);
-showToast(JSON.stringify(telegramUser || {}));
-
-    if (telegramUser) {
-
-    fetch('/api/register', {
-        method: 'POST',
-        headers: {
-            'Content-Type':
-            'application/json'
-        },
-        body: JSON.stringify(
-            telegramUser
-        )
-    });
-
-}
 
 loadProfile();
 loadSettings();
