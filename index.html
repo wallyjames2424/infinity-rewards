@@ -1121,11 +1121,6 @@ let history = [];
 
 const tg = window.Telegram?.WebApp;
 
-showToast(
-  JSON.stringify(
-    tg?.initDataUnsafe?.user || {}
-  )
-);
 
 loadProfile();
 loadSettings();
@@ -1605,6 +1600,16 @@ function getReferralCode() {
     return params.get('ref');
 
 }
+
+    setTimeout(() => {
+
+  showToast(
+    JSON.stringify(
+      tg?.initDataUnsafe?.user || {}
+    )
+  );
+
+}, 2000);
 
     function showToast(message) {
 
