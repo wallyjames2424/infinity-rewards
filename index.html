@@ -1475,47 +1475,28 @@ async function loadRewards() {
 
 }
 
-   async function redeemReward(rewardId) {
+async function redeemReward(rewardId) {
+  try {
+    const response = await fetch('/api/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        telegram_id: tgUser?.id,
+        rewardId: rewardId
+      })
+    });
 
-    try {
+    const result = await response.json();
 
-        const response = await fetch(
-            '/api/redeem',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type':
-                    'application/json'
-                },
-                body: JSON.stringify({
-                    userId: 1,
-                    rewardId: rewardId
-                })
-            }
-        );
+    showToast(result.message || result.error || 'Something went wrong');
 
-        const result =
-    await response.json();
-
-        showToast(
-    result.message
-);
-
-
-
-
-
-    } catch(error) {
-
-        showToast(
-    error.message
-);
-
-
-        console.error(error);
-
+    if (result.success) {
+      loadProfile();
+      loadRedemptions();
     }
-
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
  async function loadRedemptions() {
