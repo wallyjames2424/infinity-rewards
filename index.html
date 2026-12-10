@@ -1316,9 +1316,10 @@ if(result.success){
 
 loadProfile();
 
-alert(
-`You earned ${result.reward} coins`
+    showToast(
+`✅ You earned ${result.reward} coins`
 );
+
 
 }
 
@@ -1341,9 +1342,10 @@ loadRedemptions();
 
 
 
-alert(
-`Daily Check-In Complete!`
+showToast(
+'✅ Daily Check-In Complete!'
 );
+
 
 }
 
@@ -1437,18 +1439,20 @@ async function loadRewards() {
         const result =
     await response.json();
 
-        alert(
+        showToast(
     result.message
 );
 
 
 
 
+
     } catch(error) {
 
-        alert(
-            error.message
-        );
+        showToast(
+    error.message
+);
+
 
         console.error(error);
 
