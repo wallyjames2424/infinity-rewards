@@ -1372,18 +1372,27 @@ document
 
 
 async function watchAd() {
+  if (typeof show_12464354 !== 'function') {
+    showToast('Ad network did not load');
+    return;
+  }
+
+  showToast('Loading ad...');
+
   try {
     await show_12464354();
   } catch (error) {
-    showToast('Ad was not completed');
+    showToast('Ad error: ' + (error?.message || 'not completed'));
     return;
   }
+
+  showToast('Ad finished, crediting...');
 
   try {
     const response = await fetch('/api/watch-ad', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ telegram_id: tgUser?.id })
+      body: JSON.stringify({})
     });
 
     const result = await response.json();
@@ -1398,7 +1407,6 @@ async function watchAd() {
     showToast(e.message);
   }
 }
-
 
 async function dailyCheckin() {
   try {
