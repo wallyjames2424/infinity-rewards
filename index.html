@@ -1121,6 +1121,21 @@ let history = [];
 
 const tg = window.Telegram?.WebApp;
 
+fetch('/api/register', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify(
+    tg?.initDataUnsafe?.user || {}
+  )
+})
+.then(r => r.json())
+.then(data => {
+  showToast(
+    JSON.stringify(data.body || {})
+  );
+});
 
 loadProfile();
 loadSettings();
