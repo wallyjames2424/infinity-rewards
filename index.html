@@ -1129,7 +1129,21 @@ console.log(
     telegramUser
 );
 
-    
+    if (telegramUser) {
+
+    fetch('/api/register', {
+        method: 'POST',
+        headers: {
+            'Content-Type':
+            'application/json'
+        },
+        body: JSON.stringify(
+            telegramUser
+        )
+    });
+
+}
+
 loadProfile();
 loadSettings();
 loadRewards();
