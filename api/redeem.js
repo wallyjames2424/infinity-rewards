@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { verifyTelegram } from './_verify.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -14,19 +15,28 @@ export default async function handler(req, res) {
       });
     }
 
-    const { telegram_id, rewardId } = req.body || {};
+    const tgUser = verifyTelegram(req);
 
-    if (!telegram_id || !rewardId) {
+    if (!tgUser || !tgUser.id) {
+      return res.status(401).json({
+        success: false,
+        error: 'Unauthorized'
+      });
+    }
+
+    const { rewardId } = req.body || {};
+
+    if (!rewardId) {
       return res.status(400).json({
         success: false,
-        error: 'telegram_id and rewardId required'
+        error: 'rewardId required'
       });
     }
 
     const { data: user, error: userError } = await supabase
       .from('user_profiles')
       .select('*')
-      .eq('telegram_id', telegram_id)
+      .eq('telegram_id', tgUser.id)
       .maybeSingle();
 
     if (userError) throw userError;
@@ -56,8 +66,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Deduct coins first. The .eq on coin_balance makes this fail
-    // if the balance changed since we read it (double-tap protection).
     const { data: updated, error: updateError } = await supabase
       .from('user_profiles')
       .update({ coin_balance: balance - reward.coin_cost })
@@ -75,7 +83,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Record the redemption; refund if this fails
     const { error: redemptionError } = await supabase
       .from('redemptions')
       .insert([
