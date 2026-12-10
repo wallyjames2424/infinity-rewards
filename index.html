@@ -1115,47 +1115,56 @@ onclick="showPage('profilePage')">
 
 <script>
 
-    let coins = 0;
+let coins = 0;
 let streak = 0;
 let history = [];
 
 const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
 
-fetch('/api/register', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify(
-    tg?.initDataUnsafe?.user || {}
-  )
-})
-.then(r => r.json())
-.then(data => {
-  .then(data => {
-  showToast(
-    JSON.stringify(data)
-  );
-});
+const tgUser = tg?.initDataUnsafe?.user;
 
-
-loadProfile();
-loadSettings();
-loadRewards();
-loadRedemptions();
-
-
-const referralCode =
-    getReferralCode();
-
-if (referralCode) {
-
-    localStorage.setItem(
-        'pendingReferral',
-        referralCode
-    );
-
+const pendingRef = getReferralCode();
+if (pendingRef) {
+  localStorage.setItem('pendingReferral', pendingRef);
 }
+
+async function startApp() {
+  if (!tgUser) {
+    showToast('Please open this app inside Telegram');
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: tgUser.id,
+        username: tgUser.username,
+        first_name: tgUser.first_name
+      })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+      showToast('Register error: ' + data.error);
+      return;
+    }
+  } catch (e) {
+    showToast('Network error: ' + e.message);
+    return;
+  }
+
+  loadProfile();
+  loadSettings();
+  loadRewards();
+  loadRedemptions();
+}
+
+window.addEventListener('load', startApp);
 
 
 async function loadProfile(){
