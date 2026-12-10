@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
+import { getSettings, num } from './_settings.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -59,7 +60,10 @@ export default async function handler(req, res) {
 
     if (activityError) throw activityError;
 
-    const newXp = (user.xp_balance || 0) + activity.reward_amount;
+    const settings = await getSettings();
+    const xpReward = num(settings, 'xp_per_checkin', activity.reward_amount);
+
+    const newXp = (user.xp_balance || 0) + xpReward;
 
     const newStreak =
       user.last_checkin === yesterday ? (user.streak || 0) + 1 : 1;
@@ -78,12 +82,13 @@ export default async function handler(req, res) {
     await supabase.from('activity_logs').insert({
       user_id: user.id,
       activity_id: activity.id,
-      reward_given: activity.reward_amount
+      reward_given: xpReward,
+      completed_at: new Date().toISOString()
     });
 
     return res.status(200).json({
       success: true,
-      reward: activity.reward_amount,
+      reward: xpReward,
       xp: newXp,
       streak: newStreak
     });
