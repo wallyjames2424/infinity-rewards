@@ -1132,11 +1132,12 @@ fetch('/api/register', {
 })
 .then(r => r.json())
 .then(data => {
+  .then(data => {
   showToast(
-    tg?.initDataUnsafe?.user?.id || 'No ID'
-);
-
+    JSON.stringify(data)
+  );
 });
+
 
 loadProfile();
 loadSettings();
