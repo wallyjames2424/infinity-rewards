@@ -1115,15 +1115,23 @@ onclick="showPage('profilePage')">
 
 <script>
 
-let coins = 0;
+    let coins = 0;
 let streak = 0;
 let history = [];
 
+const tg = window.Telegram?.WebApp;
+
+showToast(
+  JSON.stringify(
+    tg?.initDataUnsafe?.user || {}
+  )
+);
 
 loadProfile();
 loadSettings();
 loadRewards();
 loadRedemptions();
+
 
 const referralCode =
     getReferralCode();
