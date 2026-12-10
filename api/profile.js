@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { verifyTelegram } from './_verify.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -7,19 +8,19 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
   try {
-    const telegramId = req.query.telegram_id;
+    const tgUser = verifyTelegram(req);
 
-    if (!telegramId) {
-      return res.status(400).json({
+    if (!tgUser || !tgUser.id) {
+      return res.status(401).json({
         success: false,
-        error: 'telegram_id missing'
+        error: 'Unauthorized'
       });
     }
 
     const { data, error } = await supabase
       .from('user_profiles')
       .select('*')
-      .eq('telegram_id', telegramId)
+      .eq('telegram_id', tgUser.id)
       .maybeSingle();
 
     if (error) {
