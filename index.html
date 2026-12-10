@@ -1119,6 +1119,17 @@ let coins = 0;
 let streak = 0;
 let history = [];
 
+const tg = window.Telegram?.WebApp;
+
+const telegramUser =
+    tg?.initDataUnsafe?.user;
+
+console.log(
+    'Telegram User:',
+    telegramUser
+);
+
+    
 loadProfile();
 loadSettings();
 loadRewards();
