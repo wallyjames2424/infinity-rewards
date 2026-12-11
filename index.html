@@ -1190,6 +1190,49 @@ window.addEventListener('load', () => {
     })
     .catch(() => {});
 });
+
+  const AD_PAGES = ['earnPage', 'marketplacePage', 'referralsPage', 'profilePage'];
+const adSettings = { enabled: false, gapMin: 3, maxPerSession: 4, firstDelaySec: 45 };
+const adSessionStart = Date.now();
+let adLastAt = 0;
+let adCount = 0;
+
+async function loadAdSettings() {
+  try {
+    const r = await fetch('/api/settings');
+    const d = await r.json();
+    if (d.success && d.settings) {
+      const s = d.settings;
+      adSettings.enabled = String(s.popup_ads_enabled).trim() === 'true';
+      adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
+      adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
+      adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
+    }
+  } catch (e) {}
+}
+
+function fireInterstitial() {
+  // Replace this call with the exact In-App Interstitial snippet from your Monetag dashboard
+  if (typeof show_12464354 === 'function') {
+    show_12464354({ type: 'inApp' }).catch(() => {});
+  }
+}
+
+function maybeShowPopupAd(pageId) {
+  if (!adSettings.enabled) return;
+  if (AD_PAGES.indexOf(pageId) === -1) return;
+  if (adCount >= adSettings.maxPerSession) return;
+
+  const now = Date.now();
+  if (now - adSessionStart < adSettings.firstDelaySec * 1000) return;
+  if (adLastAt && now - adLastAt < adSettings.gapMin * 60000) return;
+
+  adLastAt = now;
+  adCount++;
+  fireInterstitial();
+}
+
+window.addEventListener('load', loadAdSettings);
 window.addEventListener('load', startApp);
 
 
@@ -1366,21 +1409,9 @@ error
 }
 
 function showPage(page){
-
-document
-.querySelectorAll('.page')
-.forEach(p =>
-p.classList.remove(
-'active-page'
-)
-);
-
-document
-.getElementById(page)
-.classList.add(
-'active-page'
-);
-
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+  document.getElementById(page).classList.add('active-page');
+  maybeShowPopupAd(page);
 }
 
 
