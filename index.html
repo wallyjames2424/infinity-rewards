@@ -1211,13 +1211,37 @@ async function loadAdSettings() {
   } catch (e) {}
 }
 
-function fireInterstitial() {
-  // Replace this call with the exact In-App Interstitial snippet from your Monetag dashboard
-  if (typeof show_12464354 === 'function') {
-    show_12464354({ type: 'inApp' }).catch(() => {});
-  }
+function adDebug(msg) {
+  const link = document.getElementById('adminLink');
+  if (link && link.style.display === 'block') showToast(msg);
 }
 
+function fireInterstitial() {
+  try {
+    if (typeof show_12464354 !== 'function') {
+      adDebug('Ad SDK not loaded');
+      return;
+    }
+
+    const p = show_12464354({
+      type: 'inApp',
+      inAppSettings: {
+        frequency: 1,
+        capping: adSettings.gapMin / 60,
+        interval: 30,
+        timeout: 3,
+        everyPage: false
+      }
+    });
+
+    if (p && typeof p.catch === 'function') {
+      p.catch(e => adDebug('Ad error: ' + (e && e.message ? e.message : 'failed')));
+    }
+  } catch (e) {
+    adDebug('Ad error: ' + e.message);
+  }
+}
+  
 function maybeShowPopupAd(pageId) {
   if (!adSettings.enabled) return;
   if (AD_PAGES.indexOf(pageId) === -1) return;
