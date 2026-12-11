@@ -1179,7 +1179,16 @@ async function startApp() {
   loadRewards();
   loadRedemptions();
 }
-
+window.addEventListener('load', () => {
+  fetch('/api/admin-settings')
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        document.getElementById('adminLink').style.display = 'block';
+      }
+    })
+    .catch(() => {});
+});
 window.addEventListener('load', startApp);
 
 
