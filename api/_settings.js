@@ -14,7 +14,7 @@ export async function getSettings() {
 
   const map = {};
   (data || []).forEach(row => {
-    map[row.key] = row.value;
+    map[String(row.key).trim()] = String(row.value).trim();
   });
   return map;
 }
