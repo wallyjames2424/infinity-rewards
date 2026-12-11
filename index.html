@@ -937,13 +937,13 @@ background:var(--orange);
 <br>
 
 <div style="font-weight:700;">
-0 / 5 Qualified Referrals
+<span id="refCount">0</span> / <span id="refGoal">5</span> Qualified Referrals
 </div>
 
 <br>
 
 <div style="color:var(--muted);">
-50 XP per referral
+<span id="refRewardText">Loading...</span>
 </div>
 
 </div>
@@ -1178,6 +1178,7 @@ async function startApp() {
   loadSettings();
   loadRewards();
   loadRedemptions();
+    loadReferrals();
 }
 window.addEventListener('load', () => {
   fetch('/api/admin-settings')
@@ -1605,23 +1606,40 @@ async function redeemReward(rewardId) {
 
 }
 
-    function copyReferralCode() {
+    let referralLink = '';
 
-    const code =
-        document.getElementById(
-            'referralCode'
-        ).innerText;
+async function loadReferrals() {
+  try {
+    const response = await fetch('/api/referrals');
+    const r = await response.json();
+    if (!r.success) return;
 
-    const referralLink =
-        `${window.location.origin}?ref=${code}`;
+    referralLink = r.link || '';
 
-    navigator.clipboard
-        .writeText(referralLink);
+    document.getElementById('refCount').innerText = r.qualified;
+    document.getElementById('refGoal').innerText = r.goal;
+    document.getElementById('refRewardText').innerText =
+      Number(r.bonus).toLocaleString() + ' coins + ' + r.xp +
+      ' XP per qualified referral (' + r.total + ' invited)';
 
-    showToast(
-        '✅ Referral link copied'
-    );
+    const bar = document.querySelector('#referralsPage .progress-track > div');
+    if (bar) {
+      bar.style.width = Math.min((r.qualified / r.goal) * 100, 100) + '%';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
 
+function copyReferralCode() {
+  if (!referralLink || referralLink.includes('YOUR_BOT')) {
+    showToast('Referral link is not set up yet');
+    return;
+  }
+
+  navigator.clipboard.writeText(referralLink)
+    .then(() => showToast('✅ Referral link copied'))
+    .catch(() => showToast(referralLink));
 }
 
 function getReferralCode() {
