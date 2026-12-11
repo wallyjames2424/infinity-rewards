@@ -33,14 +33,15 @@ export function verifyTelegram(req) {
     return null;
   }
 
-  // Reject launch data older than 24 hours
   const authDate = Number(params.get('auth_date'));
   if (!authDate || Date.now() / 1000 - authDate > 86400) {
     return null;
   }
 
   try {
-    return JSON.parse(params.get('user'));
+    const user = JSON.parse(params.get('user'));
+    user.start_param = params.get('start_param') || null;
+    return user;
   } catch {
     return null;
   }
