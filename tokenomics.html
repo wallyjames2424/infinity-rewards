@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokenomics</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#f8f6f1;color:#1f2937;padding:16px;padding-bottom:80px}
+h1{color:#ff7a00;font-size:24px;margin-bottom:4px}
+h2{font-size:16px;margin:20px 0 8px}
+.sub{color:#6b7280;font-size:13px;margin-bottom:12px}
+a{color:#2563eb;font-size:14px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#374151}
+.field input{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font-size:16px}
+.res{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
+.res:last-child{border-bottom:0}
+.res .v{font-weight:700;text-align:right}
+.good{color:#047857}
+.warn{color:#b45309}
+.bad{color:#b91c1c}
+.note{font-size:13px;margin-top:6px}
+button{width:100%;background:#ff7a00;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;margin-top:6px}
+button:disabled{opacity:.5}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9;font-weight:600;max-width:90%}
+</style>
+</head>
+<body>
+
+<div id="msg"></div>
+
+<h1>📊 Tokenomics</h1>
+<div class="sub"><a href="/admin.html">← Back to admin</a></div>
+
+<h2>Results</h2>
+<div class="card" id="out">Loading...</div>
+
+<h2>Numbers (change them to test)</h2>
+<div class="card" id="fields"></div>
+<button id="saveBtn" onclick="saveAll()">Save changed values</button>
+<div class="note" style="color:#6b7280">
+Testing numbers here changes nothing until you tap Save. CPM, dollar rate and max payout share are used only by this page.
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+function api(url, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign(
+    { 'Content-Type': 'application/json' },
+    opts.headers,
+    { 'x-telegram-init-data': tg?.initData || '' }
+  );
+  return fetch(url, opts).then(r => r.json());
+}
+
+function showMsg(text) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 5000);
+}
+
+const FIELDS = [
+  { key: 'cpm_usd', label: 'Ad CPM (USD earned per 1,000 ads)', def: '0.43' },
+  { key: 'usd_ngn', label: 'Dollar rate (naira per $1)', def: '1360' },
+  { key: 'max_payout_share', label: 'Max payout share (% of ad revenue)', def: '50' },
+  { key: 'ad_reward_coins', label: 'Coins per ad', def: '25' },
+  { key: 'coins_per_naira', label: 'Coins per ₦1', def: '100' },
+  { key: 'daily_ad_limit', label: 'Daily ad limit per user', def: '10' },
+  { key: 'referral_bonus', label: 'Referral bonus (coins)', def: '500' },
+  { key: 'referral_activation_ads', label: 'Ads a referral must watch to qualify', def: '10' }
+];
+
+const inputs = {};
+const saved = {};
+
+function num(key) {
+  const v = parseFloat(inputs[key].value);
+  return Number.isFinite(v) ? v : 0;
+}
+
+function naira(x) {
+  return '₦' + x.toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+}
+
+function row(label, value, cls) {
+  const d = document.createElement('div');
+  d.className = 'res';
+  const l = document.createElement('div');
+  l.textContent = label;
+  const v = document.createElement('div');
+  v.className = 'v ' + (cls || '');
+  v.textContent = value;
+  d.append(l, v);
+  return d;
+}
+
+function render() {
+  const rate = num('usd_ngn');
+  const rev = (num('cpm_usd') / 1000) * rate;
+  const cpn = num('coins_per_naira');
+  const pay = cpn > 0 ? num('ad_reward_coins') / cpn : 0;
+  const share = rev > 0 ? (pay / rev) * 100 : 0;
+  const margin = rev - pay;
+  const breakEven = rate > 0 ? (pay / rate) * 1000 : 0;
+  const maxShare = num('max_payout_share') || 50;
+
+  const adsFor100 = num('ad_reward_coins') > 0 ? (100 * cpn) / num('ad_reward_coins') : 0;
+  const daysFor100 = num('daily_ad_limit') > 0 ? adsFor100 / num('daily_ad_limit') : 0;
+
+  const bonusNaira = cpn > 0 ? num('referral_bonus') / cpn : 0;
+  const refNet = num('referral_activation_ads') * margin - bonusNaira;
+
+  const shareCls = share > 100 ? 'bad' : share > maxShare ? 'warn' : 'good';
+  const shareNote =
+    share > 100 ? 'Losing money on every ad' :
+    share > maxShare ? 'Above your limit' : 'Healthy';
+
+  const out = document.getElementById('out');
+  out.innerHTML = '';
+
+  out.append(
+    row('Revenue per ad', naira(rev)),
+    row('Paid to user per ad', naira(pay)),
+    row('Payout share', share.toFixed(1) + '% (' + shareNote + ')', shareCls),
+    row('Profit per ad', naira(margin), margin < 0 ? 'bad' : 'good'),
+    row('Break-even CPM', '$' + breakEven.toFixed(2), 'warn'),
+    row('Ads for ₦100 airtime', Math.ceil(adsFor100).toLocaleString()),
+    row('Days to earn ₦100', daysFor100.toFixed(0) + ' days', daysFor100 > 30 ? 'warn' : 'good'),
+    row('Max a user earns per day', naira(num('daily_ad_limit') * pay)),
+    row('Referral cost', naira(bonusNaira)),
+    row('Referral net profit', naira(refNet), refNet < 0 ? 'bad' : 'good')
+  );
+
+  if (refNet < 0) {
+    const n = document.createElement('div');
+    n.className = 'note bad';
+    n.textContent = 'Each referral loses money. Raise the ads needed or lower the bonus.';
+    out.append(n);
+  }
+}
+
+function buildFields(map) {
+  const box = document.getElementById('fields');
+  box.innerHTML = '';
+
+  FIELDS.forEach(f => {
+    saved[f.key] = map[f.key];
+
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+
+    const lab = document.createElement('label');
+    lab.textContent = f.label;
+
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = 'any';
+    inp.inputMode = 'decimal';
+    inp.value = map[f.key] !== undefined ? map[f.key] : f.def;
+    inp.addEventListener('input', render);
+
+    inputs[f.key] = inp;
+    wrap.append(lab, inp);
+    box.append(wrap);
+  });
+}
+
+async function load() {
+  try {
+    const res = await api('/api/admin-settings');
+    if (!res.success) {
+      document.getElementById('out').textContent =
+        'Access denied: ' + (res.error || 'unknown');
+      return;
+    }
+    const map = {};
+    res.settings.forEach(s => { map[String(s.key).trim()] = String(s.value).trim(); });
+    buildFields(map);
+    render();
+  } catch (e) {
+    document.getElementById('out').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function saveAll() {
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  let count = 0;
+
+  try {
+    for (const f of FIELDS) {
+      const current = inputs[f.key].value.trim();
+      if (current === '' || current === saved[f.key]) continue;
+
+      const r = await api('/api/admin-settings', {
+        method: 'POST',
+        body: JSON.stringify({ key: f.key, value: current })
+      });
+
+      if (!r.success) {
+        showMsg('Failed on ' + f.key + ': ' + (r.error || 'error'));
+        btn.disabled = false;
+        return;
+      }
+      saved[f.key] = current;
+      count++;
+    }
+    showMsg(count ? '✅ Saved ' + count + ' value(s)' : 'Nothing changed');
+  } catch (e) {
+    showMsg(e.message);
+  }
+
+  btn.disabled = false;
+}
+
+load();
+</script>
+</body>
+</html>
