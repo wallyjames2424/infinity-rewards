@@ -23,21 +23,24 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { key, value } = req.body || {};
+      const key = String((req.body || {}).key || '').trim();
+      const rawValue = (req.body || {}).value;
 
-      if (!key || typeof key !== 'string') {
+      if (!key) {
         return res.status(400).json({
           success: false,
           error: 'key required'
         });
       }
 
-      if (value === undefined || value === null) {
+      if (rawValue === undefined || rawValue === null) {
         return res.status(400).json({
           success: false,
           error: 'value required'
         });
       }
+
+      const value = String(rawValue).trim();
 
       const { data: existing, error: findError } = await supabase
         .from('settings')
@@ -50,14 +53,14 @@ export default async function handler(req, res) {
       if (existing) {
         const { error } = await supabase
           .from('settings')
-          .update({ value: String(value) })
+          .update({ value })
           .eq('id', existing.id);
 
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('settings')
-          .insert({ key, value: String(value) });
+          .insert({ key, value });
 
         if (error) throw error;
       }
