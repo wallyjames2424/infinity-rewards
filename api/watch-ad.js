@@ -7,6 +7,84 @@ const supabase = createClient(
   process.env.SUPABASE_SECRET_KEY
 );
 
+async function processReferral(user, watchActivity, settings) {
+  const { data: ref, error: refError } = await supabase
+    .from('referrals')
+    .select('*')
+    .eq('referred_user_id', user.id)
+    .eq('bonus_paid', false)
+    .maybeSingle();
+
+  if (refError) throw refError;
+  if (!ref) return;
+
+  const needed = num(settings, 'referral_activation_ads', 10);
+
+  const { data: ads, error: adsError } = await supabase
+    .from('activity_logs')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('activity_id', watchActivity.id);
+
+  if (adsError) throw adsError;
+  if ((ads || []).length < needed) return;
+
+  // Claim: only one request can flip bonus_paid from false to true
+  const { data: claimed, error: claimError } = await supabase
+    .from('referrals')
+    .update({ bonus_paid: true })
+    .eq('id', ref.id)
+    .eq('bonus_paid', false)
+    .select()
+    .maybeSingle();
+
+  if (claimError) throw claimError;
+  if (!claimed) return;
+
+  const bonusCoins = num(settings, 'referral_bonus', 500);
+  const bonusXp = num(settings, 'referral_xp', 50);
+
+  const { data: referrer, error: referrerError } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('id', ref.referrer_id)
+    .maybeSingle();
+
+  if (referrerError) throw referrerError;
+  if (!referrer) return;
+
+  const { error: payError } = await supabase
+    .from('user_profiles')
+    .update({
+      coin_balance: (referrer.coin_balance || 0) + bonusCoins,
+      xp_balance: (referrer.xp_balance || 0) + bonusXp
+    })
+    .eq('id', referrer.id);
+
+  if (payError) {
+    await supabase
+      .from('referrals')
+      .update({ bonus_paid: false })
+      .eq('id', ref.id);
+    throw payError;
+  }
+
+  const { data: refActivity } = await supabase
+    .from('activities')
+    .select('id')
+    .eq('activity_code', 'referral')
+    .maybeSingle();
+
+  if (refActivity) {
+    await supabase.from('activity_logs').insert({
+      user_id: referrer.id,
+      activity_id: refActivity.id,
+      reward_given: bonusCoins,
+      completed_at: new Date().toISOString()
+    });
+  }
+}
+
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') {
@@ -90,6 +168,12 @@ export default async function handler(req, res) {
       });
 
     if (logError) throw logError;
+
+    try {
+      await processReferral(user, activity, settings);
+    } catch (e) {
+      console.error('referral error:', e);
+    }
 
     return res.status(200).json({
       success: true,
