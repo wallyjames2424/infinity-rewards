@@ -74,6 +74,37 @@ export default async function handler(req, res) {
       });
     }
 
+    // Record the referral for brand-new users only
+    const refCode = (tgUser.start_param || '').trim();
+
+    if (refCode) {
+      try {
+        const { data: referrer } = await supabase
+          .from('user_profiles')
+          .select('id')
+          .eq('referral_code', refCode)
+          .maybeSingle();
+
+        if (referrer && referrer.id !== newUser.id) {
+          const { error: refInsertError } = await supabase
+            .from('referrals')
+            .insert([
+              {
+                referrer_id: referrer.id,
+                referred_user_id: newUser.id,
+                bonus_paid: false
+              }
+            ]);
+
+          if (refInsertError) {
+            console.error('referral insert error:', refInsertError);
+          }
+        }
+      } catch (e) {
+        console.error('referral error:', e);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       user: newUser
