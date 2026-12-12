@@ -22,7 +22,7 @@
   };
 })();
 </script>
-    
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src='//libtl.com/sdk.js'
 data-zone='12464354'
 data-sdk='show_12464354'>
@@ -851,12 +851,14 @@ Daily Check-In
 
 <br>
 
-<div class="action-card">
+<div class="action-card" id="sponsoredSoon">
 <div class="action-icon">📢</div>
 Sponsored Tasks
 <br><br>
 Coming Soon
 </div>
+
+<div class="card" id="sponsoredTaskBox" style="display:none;"></div>
 
 </div>
 
@@ -1197,6 +1199,16 @@ const adSessionStart = Date.now();
 let adLastAt = 0;
 let adCount = 0;
 
+const adsgramCfg = {
+  provider: 'monetag',
+  interBlock: '',
+  taskEnabled: false,
+  taskBlock: ''
+};
+let adsgramInter = null;
+let adAltToggle = false;
+let adsgramTaskReady = false;
+
 async function loadAdSettings() {
   try {
     const r = await fetch('/api/settings');
@@ -1207,8 +1219,53 @@ async function loadAdSettings() {
       adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
       adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
       adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
+
+      adsgramCfg.provider = String(s.popup_provider || 'monetag').trim();
+      adsgramCfg.interBlock = String(s.adsgram_interstitial_block || '').trim();
+      adsgramCfg.taskEnabled = String(s.adsgram_task_enabled).trim() === 'true';
+      adsgramCfg.taskBlock = String(s.adsgram_task_block || '').trim();
     }
   } catch (e) {}
+  initAdsgramTask();
+}
+
+function initAdsgramTask() {
+  const box = document.getElementById('sponsoredTaskBox');
+  const soon = document.getElementById('sponsoredSoon');
+  if (!box || adsgramTaskReady) return;
+  if (!adsgramCfg.taskEnabled) return;
+  if (adsgramCfg.taskBlock.indexOf('task-') !== 0) return;
+
+  const el = document.createElement('adsgram-task');
+  el.setAttribute('data-block-id', adsgramCfg.taskBlock);
+  el.setAttribute('data-debug', 'false');
+  el.addEventListener('reward', claimAdsgramTask);
+
+  box.innerHTML = '';
+  box.appendChild(el);
+  box.style.display = 'block';
+  if (soon) soon.style.display = 'none';
+  adsgramTaskReady = true;
+}
+
+async function claimAdsgramTask() {
+  try {
+    const response = await fetch('/api/adsgram-task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Task reward: +' + result.reward + ' ' + result.type);
+    } else {
+      showToast(result.error || 'Could not credit task');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
 }
 
 function adDebug(msg) {
@@ -1216,7 +1273,7 @@ function adDebug(msg) {
   if (link && link.style.display === 'block') showToast(msg);
 }
 
-function fireInterstitial() {
+function fireMonetagInterstitial() {
   try {
     if (typeof show_12464354 !== 'function') {
       adDebug('Ad SDK not loaded');
@@ -1240,6 +1297,34 @@ function fireInterstitial() {
   } catch (e) {
     adDebug('Ad error: ' + e.message);
   }
+}
+
+function fireAdsgramInterstitial() {
+  try {
+    if (!window.Adsgram) return false;
+    if (adsgramCfg.interBlock.indexOf('int-') !== 0) return false;
+
+    if (!adsgramInter) {
+      adsgramInter = window.Adsgram.init({ blockId: adsgramCfg.interBlock });
+    }
+
+    adsgramInter.show().catch(() => fireMonetagInterstitial());
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function fireInterstitial() {
+  let provider = adsgramCfg.provider;
+
+  if (provider === 'alternate') {
+    adAltToggle = !adAltToggle;
+    provider = adAltToggle ? 'adsgram' : 'monetag';
+  }
+
+  if (provider === 'adsgram' && fireAdsgramInterstitial()) return;
+  fireMonetagInterstitial();
 }
   
 function maybeShowPopupAd(pageId) {
@@ -1449,6 +1534,7 @@ async function watchAd() {
 
   try {
     await show_12464354();
+    adLastAt = Date.now();
   } catch (error) {
     showToast('Ad error: ' + (error?.message || 'not completed'));
     return;
