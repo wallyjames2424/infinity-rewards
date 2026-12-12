@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 
     const enriched = (redemptions || []).map(redemption => ({
       ...redemption,
-      reward_name: rewardMap[redemption.reward_id] || 'Unknown Reward'
+     reward_name: (redemption.details && redemption.details.label) || rewardMap[redemption.reward_id] || 'Unknown Reward'
     }));
 
     return res.status(200).json({
