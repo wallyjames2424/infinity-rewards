@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Infinity Rewards V4</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function () {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function (url, options) {
+    options = options || {};
+    if (typeof url === 'string' && url.startsWith('/api/')) {
+      options.headers = Object.assign({}, options.headers, {
+        'x-telegram-init-data': window.Telegram?.WebApp?.initData || ''
+      });
+    }
+    return originalFetch(url, options);
+  };
+})();
+</script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src='//libtl.com/sdk.js'
+data-zone='12464354'
+data-sdk='show_12464354'>
+</script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+:root{--orange:#ff7a00;--orange-dark:#e56f00;--orange-light:#ffb347;--bg:#f8f6f1;--white:#ffffff;--black:#111827;--blue:#2563eb;--text:#1f2937;--muted:#6b7280}
+body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
+.page{display:none}
+.active-page{display:block}
+.top-bar{background:white;border-radius:22px;padding:16px;margin-bottom:18px;box-shadow:0 10px 25px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center}
+.top-icon{font-size:22px;font-weight:700}
+.brand{text-align:center}
+.brand-title{font-size:28px;font-weight:800;color:var(--orange)}
+.brand-subtitle{font-size:11px;letter-spacing:1px;color:var(--muted);margin-top:4px}
+.hero-card{background:linear-gradient(135deg,#ff7a00,#ff9500,#ffb347);color:white;border-radius:30px;padding:28px;margin-bottom:18px;box-shadow:0 18px 40px rgba(255,122,0,.25);position:relative;overflow:hidden;border-bottom:5px solid #111827}
+.hero-card:before{content:'';position:absolute;top:-40px;right:-40px;width:130px;height:130px;background:rgba(255,255,255,.12);border-radius:50%}
+.hero-card:after{content:'';position:absolute;bottom:-30px;left:-30px;width:100px;height:100px;background:rgba(255,255,255,.08);border-radius:50%}
+.hero-label{font-size:15px;opacity:.95}
+.hero-balance{font-size:58px;font-weight:800;margin-top:8px}
+.hero-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.double-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.level-card{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white;padding:18px;border-radius:24px}
+.level-title{font-size:15px;opacity:.9}
+.level-value{font-size:28px;font-weight:800;margin-top:6px}
+.streak-card{background:#111827;color:white;padding:18px;border-radius:24px;border:2px solid var(--orange)}
+.streak-title{font-size:15px;opacity:.9}
+.streak-value{font-size:28px;font-weight:800;margin-top:6px}
+.card{background:white;padding:20px;border-radius:24px;margin-bottom:16px;box-shadow:0 10px 25px rgba(0,0,0,.06)}
+.card-title{font-size:20px;font-weight:700;margin-bottom:12px}
+.progress-track{height:14px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#2563eb,#60a5fa)}
+.progress-footer{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--muted)}
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.status-box{text-align:center;padding:14px;background:#fafafa;border-radius:18px}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.action-card{background:white;padding:20px;border-radius:22px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,.06);cursor:pointer}
+.action-icon{font-size:28px;margin-bottom:10px}
+.product-card{background:white;padding:18px;border-radius:22px;margin-bottom:14px;box-shadow:0 10px 25px rgba(0,0,0,.06)}
+.coin-badge{display:inline-block;background:#fff3df;color:#b45309;padding:6px 12px;border-radius:999px;font-weight:700;margin-top:8px}
+.navbar{position:fixed;bottom:0;left:0;right:0;background:#111827;padding:14px;display:flex;justify-content:space-around;border-top:1px solid rgba(255,255,255,.05)}
+.nav-item{text-align:center;font-size:12px;font-weight:600;color:#d1d5db}
+.nav-active{color:var(--orange)}
+</style>
+
+</head>
+
+<body>
+
+<!-- HOME PAGE -->
+<div id="homePage" class="page active-page">
+
+<div class="top-bar">
+<div class="top-icon">☰</div>
+<div class="brand">
+<div class="brand-title">∞ Infinity Rewards</div>
+<div class="brand-subtitle">WATCH • EARN • GROW • REDEEM</div>
+</div>
+<div class="top-icon">🔔</div>
+</div>
+
+<div class="hero-card">
+<div style="display:flex;justify-content:space-between;align-items:center;">
+<div style="font-size:58px;">🪙</div>
+<div style="text-align:right;">
+<div class="hero-label">Coin Balance</div>
+<div class="hero-balance" id="balance">—</div>
+</div>
+</div>
+</div>
+
+<div class="double-card">
+<div class="level-card">
+<div class="level-title">👑 Level</div>
+<div class="level-value" id="level">—</div>
+<div id="levelName" style="margin-top:8px;font-size:13px;opacity:.85;">&nbsp;</div>
+</div>
+<div class="streak-card">
+<div class="streak-title">🔥 Streak</div>
+<div class="streak-value" id="streak">—</div>
+<div style="margin-top:8px;font-size:13px;opacity:.85;">Stay Active</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">⭐ XP Progress</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+<div id="levelProgress">—</div>
+<div id="xpText">XP: —</div>
+</div>
+<div class="progress-track"><div id="xpBar" class="progress-fill"></div></div>
+<div class="progress-footer">
+<span>Next Level</span>
+<span id="nextLevelName">—</span>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">📋 Activity Status</div>
+<div class="status-grid">
+<div class="status-box">
+<div style="font-size:32px;">🎬</div>
+<div id="adsRemaining" style="font-weight:700;margin-top:8px;">—</div>
+<div style="font-size:13px;color:#6b7280;">Ads Remaining</div>
+</div>
+<div class="status-box">
+<div style="font-size:32px;">📅</div>
+<div id="checkinStatus" style="font-weight:700;margin-top:8px;">—</div>
+<div style="font-size:13px;color:#6b7280;">Daily Check-In</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">⚡ Quick Actions</div>
+<div class="action-grid">
+<div class="action-card" onclick="watchAd()">
+<div class="action-icon">🎬</div>
+<div>Watch Ads</div>
+</div>
+<div class="action-card" onclick="dailyCheckin()">
+<div class="action-icon">📅</div>
+<div>Check In</div>
+</div>
+<div class="action-card" onclick="showPage('marketplacePage')">
+<div class="action-icon">🎁</div>
+<div>Rewards</div>
+</div>
+<div class="action-card" onclick="showPage('referralsPage')">
+<div class="action-icon">👥</div>
+<div>Referrals</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">📣 Advertise With Us</div>
+<p id="contactMessage">Need promotion? Contact us today.</p>
+<br>
+<div id="contactOptions">
+<div class="product-card">
+📱 WhatsApp
+<br><br>
+<span id="contactWhatsapp">Loading...</span>
+</div>
+<div class="product-card">
+📢 Telegram
+<br><br>
+<span id="contactTelegram">Loading...</span>
+</div>
+<div class="product-card">
+📧 Email
+<br><br>
+<span id="contactEmail">Loading...</span>
+</div>
+</div>
+</div>
+
+<div class="card" id="featuredCard" style="display:none;">
+<div class="card-title">🔥 Featured Rewards</div>
+<div id="featuredRewards"></div>
+</div>
+
+<div class="card">
+<div class="card-title">📜 Recent Activity</div>
+<div id="history">Loading...</div>
+</div>
+
+</div>
+
+<!-- EARN PAGE -->
+<div id="earnPage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">💰</div>
+<div class="brand">
+<div class="brand-title">Earn</div>
+<div class="brand-subtitle">COMPLETE TASKS • EARN REWARDS</div>
+</div>
+<div class="top-icon">⚡</div>
+</div>
+
+<div class="card">
+<div class="card-title">Today's Progress</div>
+<div class="status-grid">
+<div class="status-box">
+<div style="font-size:28px;">🪙</div>
+<div id="coinsToday" style="font-weight:700;">—</div>
+<div>Coins Today</div>
+</div>
+<div class="status-box">
+<div style="font-size:28px;">⭐</div>
+<div id="xpToday" style="font-weight:700;">—</div>
+<div>XP Today</div>
+</div>
+</div>
+</div>
+
+<div class="action-card" onclick="watchAd()">
+<div class="action-icon">🎬</div>
+Watch Ads
+<br><br>
+<strong id="adRewardText">—</strong>
+</div>
+
+<br>
+
+<div class="action-card" onclick="dailyCheckin()">
+<div class="action-icon">📅</div>
+Daily Check-In
+<br><br>
+<strong id="xpRewardText">—</strong>
+</div>
+
+<br>
+
+<div class="action-card" id="sponsoredSoon">
+<div class="action-icon">📢</div>
+Sponsored Tasks
+<br><br>
+Coming Soon
+</div>
+
+<div class="card" id="sponsoredTaskBox" style="display:none;"></div>
+
+</div>
+
+<!-- MARKETPLACE -->
+<div id="marketplacePage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">🎁</div>
+<div class="brand">
+<div class="brand-title">Marketplace</div>
+<div class="brand-subtitle">REDEEM YOUR COINS</div>
+</div>
+<div class="top-icon">🛒</div>
+</div>
+
+<div id="marketplaceRewards">
+<div class="product-card">
+<div class="reward-title">Loading rewards...</div>
+</div>
+</div>
+
+</div>
+
+<!-- REFERRALS -->
+<div id="referralsPage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">👥</div>
+<div class="brand">
+<div class="brand-title">Invite & Earn</div>
+<div class="brand-subtitle">GROW YOUR NETWORK</div>
+</div>
+<div class="top-icon">🎁</div>
+</div>
+
+<div class="card">
+<div class="card-title">Referral Progress</div>
+<div class="progress-track">
+<div style="width:0%;height:100%;background:var(--orange);"></div>
+</div>
+<br>
+<div style="font-weight:700;">
+<span id="refCount">—</span> / <span id="refGoal">—</span> Qualified Referrals
+</div>
+<br>
+<div style="color:var(--muted);">
+<span id="refRewardText">Loading...</span>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">Your Referral Code</div>
+<h2 id="referralCode">Loading...</h2>
+<br>
+<div class="action-card" onclick="copyReferralCode()">Copy Code</div>
+</div>
+
+<div class="card">
+<div class="card-title">Referral Rules</div>
+<p id="referralAdsRule">✅ Loading referral requirements...</p>
+<p id="referralBonusRule">✅ Loading referral reward...</p>
+<p>✅ Referral becomes qualified</p>
+</div>
+
+</div>
+
+<!-- PROFILE -->
+<div id="profilePage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">👤</div>
+<div class="brand">
+<div class="brand-title">Profile</div>
+<div class="brand-subtitle">MEMBER DASHBOARD</div>
+</div>
+<div class="top-icon">🏆</div>
+</div>
+
+<div class="hero-card">
+<div style="font-size:28px;font-weight:800;">🥇 <span id="profileName">Member</span></div>
+<div id="profileLevelName" style="margin-top:8px;">—</div>
+<div id="profileLevelNum" style="margin-top:6px;">—</div>
+</div>
+
+<div class="status-grid">
+<div class="status-box">
+<div>🪙</div>
+<div id="profileCoins">—</div>
+<div>Coins</div>
+</div>
+<div class="status-box">
+<div>⭐</div>
+<div id="profileXP">—</div>
+<div>XP</div>
+</div>
+<div class="status-box">
+<div>👥</div>
+<div id="profileReferrals">—</div>
+<div>Referrals</div>
+</div>
+<div class="status-box">
+<div>🔥</div>
+<div id="profileStreak">—</div>
+<div>Streak</div>
+</div>
+</div>
+
+<br>
+
+<div class="card">
+<div class="card-title">Account Status</div>
+<p>Member Status: <span id="memberStatus">—</span></p>
+<div id="adminLink" style="display:none;margin-top:12px;">
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">Reward History</div>
+<div id="rewardHistory">Loading history...</div>
+</div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="navbar">
+<div class="nav-item nav-active" data-page="homePage" onclick="showPage('homePage')">🏠<br>Home</div>
+<div class="nav-item" data-page="earnPage" onclick="showPage('earnPage')">💰<br>Earn</div>
+<div class="nav-item" data-page="marketplacePage" onclick="showPage('marketplacePage')">🎁<br>Market</div>
+<div class="nav-item" data-page="referralsPage" onclick="showPage('referralsPage')">👥<br>Refer</div>
+<div class="nav-item" data-page="profilePage" onclick="showPage('profilePage')">👤<br>Profile</div>
+</div>
+
+<script>
+
+let coins = 0;
+let streak = 0;
+let referralLink = '';
+
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const tgUser = tg?.initDataUnsafe?.user;
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  const el = byId(id);
+  if (el) el.innerText = text;
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString();
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function startApp() {
+  if (!tgUser) {
+    showToast('Please open this app inside Telegram');
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+      showToast('Register error: ' + data.error);
+      return;
+    }
+  } catch (e) {
+    showToast('Network error: ' + e.message);
+    return;
+  }
+
+  loadProfile();
+  loadSettings();
+  loadMarket();
+  loadRedemptions();
+  loadReferrals();
+}
+
+window.addEventListener('load', () => {
+  fetch('/api/admin-settings')
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        byId('adminLink').style.display = 'block';
+      }
+    })
+    .catch(() => {});
+});
+
+/* ---------- Popup ads ---------- */
+
+const AD_PAGES = ['earnPage', 'marketplacePage', 'referralsPage', 'profilePage'];
+const adSettings = { enabled: false, gapMin: 3, maxPerSession: 4, firstDelaySec: 45 };
+const adSessionStart = Date.now();
+let adLastAt = 0;
+let adCount = 0;
+
+const adsgramCfg = {
+  provider: 'monetag',
+  interBlock: '',
+  taskEnabled: false,
+  taskBlock: ''
+};
+let adsgramInter = null;
+let adAltToggle = false;
+let adsgramTaskReady = false;
+
+async function loadAdSettings() {
+  try {
+    const r = await fetch('/api/settings');
+    const d = await r.json();
+    if (d.success && d.settings) {
+      const s = d.settings;
+      adSettings.enabled = String(s.popup_ads_enabled).trim() === 'true';
+      adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
+      adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
+      adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
+
+      adsgramCfg.provider = String(s.popup_provider || 'monetag').trim();
+      adsgramCfg.interBlock = String(s.adsgram_interstitial_block || '').trim();
+      adsgramCfg.taskEnabled = String(s.adsgram_task_enabled).trim() === 'true';
+      adsgramCfg.taskBlock = String(s.adsgram_task_block || '').trim();
+    }
+  } catch (e) {}
+  initAdsgramTask();
+}
+
+function initAdsgramTask() {
+  const box = byId('sponsoredTaskBox');
+  const soon = byId('sponsoredSoon');
+  if (!box || adsgramTaskReady) return;
+  if (!adsgramCfg.taskEnabled) return;
+  if (adsgramCfg.taskBlock.indexOf('task-') !== 0) return;
+
+  const el = document.createElement('adsgram-task');
+  el.setAttribute('data-block-id', adsgramCfg.taskBlock);
+  el.setAttribute('data-debug', 'false');
+  el.addEventListener('reward', claimAdsgramTask);
+
+  box.innerHTML = '';
+  box.appendChild(el);
+  box.style.display = 'block';
+  if (soon) soon.style.display = 'none';
+  adsgramTaskReady = true;
+}
+
+async function claimAdsgramTask() {
+  try {
+    const response = await fetch('/api/adsgram-task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Task reward: +' + result.reward + ' ' + result.type);
+    } else {
+      showToast(result.error || 'Could not credit task');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+function adDebug(msg) {
+  const link = byId('adminLink');
+  if (link && link.style.display === 'block') showToast(msg);
+}
+
+function fireMonetagInterstitial() {
+  try {
+    if (typeof show_12464354 !== 'function') {
+      adDebug('Ad SDK not loaded');
+      return;
+    }
+
+    const p = show_12464354({
+      type: 'inApp',
+      inAppSettings: {
+        frequency: 1,
+        capping: adSettings.gapMin / 60,
+        interval: 30,
+        timeout: 3,
+        everyPage: false
+      }
+    });
+
+    if (p && typeof p.catch === 'function') {
+      p.catch(e => adDebug('Ad error: ' + (e && e.message ? e.message : 'failed')));
+    }
+  } catch (e) {
+    adDebug('Ad error: ' + e.message);
+  }
+}
+
+function fireAdsgramInterstitial() {
+  try {
+    if (!window.Adsgram) return false;
+    if (adsgramCfg.interBlock.indexOf('int-') !== 0) return false;
+
+    if (!adsgramInter) {
+      adsgramInter = window.Adsgram.init({ blockId: adsgramCfg.interBlock });
+    }
+
+    adsgramInter.show().catch(() => fireMonetagInterstitial());
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function fireInterstitial() {
+  let provider = adsgramCfg.provider;
+
+  if (provider === 'alternate') {
+    adAltToggle = !adAltToggle;
+    provider = adAltToggle ? 'adsgram' : 'monetag';
+  }
+
+  if (provider === 'adsgram' && fireAdsgramInterstitial()) return;
+  fireMonetagInterstitial();
+}
+
+function maybeShowPopupAd(pageId) {
+  if (!adSettings.enabled) return;
+  if (AD_PAGES.indexOf(pageId) === -1) return;
+  if (adCount >= adSettings.maxPerSession) return;
+
+  const now = Date.now();
+  if (now - adSessionStart < adSettings.firstDelaySec * 1000) return;
+  if (adLastAt && now - adLastAt < adSettings.gapMin * 60000) return;
+
+  adLastAt = now;
+  adCount++;
+  fireInterstitial();
+}
+
+window.addEventListener('load', loadAdSettings);
+window.addEventListener('load', startApp);
+
+/* ---------- Profile ---------- */
+
+async function loadProfile() {
+  try {
+    const response = await fetch('/api/profile');
+    const result = await response.json();
+
+    if (!result.success || !result.data || result.data.length === 0) return;
+
+    const user = result.data[0];
+    const stats = result.stats || null;
+    const lvl = result.level || null;
+
+    const xp = user.xp_balance || 0;
+    coins = user.coin_balance || 0;
+    streak = user.streak || 0;
+
+    const levelNumber = lvl ? lvl.number : (user.current_level || 1);
+    const levelName = lvl && lvl.name ? lvl.name : '';
+    const streakText = streak + (streak === 1 ? ' Day' : ' Days');
+    const status = String(user.status || 'active');
+
+    setText('profileName', user.first_name || user.username || 'Member');
+    setText('balance', fmt(coins));
+    setText('profileCoins', fmt(coins));
+    setText('profileXP', fmt(xp));
+    setText('referralCode', user.referral_code || 'No Code');
+
+    setText('level', 'Level ' + levelNumber);
+    setText('levelName', levelName);
+    setText('levelProgress', 'Level ' + levelNumber);
+    setText('profileLevelNum', 'Level ' + levelNumber);
+    setText('profileLevelName', levelName ? levelName + ' Member' : 'Member');
+
+    setText('streak', streakText);
+    setText('profileStreak', streakText);
+    setText('memberStatus', status.charAt(0).toUpperCase() + status.slice(1));
+
+    const bar = byId('xpBar');
+
+    if (lvl && lvl.next_xp !== null && lvl.next_xp > lvl.floor_xp) {
+      const pct = ((xp - lvl.floor_xp) / (lvl.next_xp - lvl.floor_xp)) * 100;
+      setText('xpText', 'XP: ' + fmt(xp) + ' / ' + fmt(lvl.next_xp));
+      setText('nextLevelName', lvl.next_name || ('Level ' + lvl.next_number));
+      bar.style.width = Math.max(0, Math.min(pct, 100)) + '%';
+    } else if (lvl) {
+      setText('xpText', 'XP: ' + fmt(xp));
+      setText('nextLevelName', 'Max level');
+      bar.style.width = '100%';
+    } else {
+      setText('xpText', 'XP: ' + fmt(xp));
+      setText('nextLevelName', '—');
+      bar.style.width = '0%';
+    }
+
+    if (stats) {
+      const left = Math.max(stats.ad_limit - stats.ads_today, 0);
+      setText('adsRemaining', left + ' / ' + stats.ad_limit);
+      setText('checkinStatus', stats.checked_in_today ? 'Done today' : 'Available');
+      setText('coinsToday', '+' + fmt(stats.coins_today));
+      setText('xpToday', '+' + fmt(stats.xp_today));
+    }
+
+    renderRecent(result.recent || []);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function renderRecent(items) {
+  const box = byId('history');
+  if (!box) return;
+
+  if (!items.length) {
+    box.innerText = 'No activity yet';
+    return;
+  }
+
+  box.innerHTML = '';
+
+  items.forEach(item => {
+    const row = document.createElement('div');
+    row.style.cssText =
+      'display:flex;justify-content:space-between;gap:10px;' +
+      'padding:8px 0;border-bottom:1px solid #f1f5f9;';
+
+    const name = document.createElement('span');
+    name.textContent = item.name;
+
+    const amount = document.createElement('strong');
+    amount.textContent =
+      '+' + fmt(item.amount) + ' ' + (item.unit === 'xp' ? 'XP' : 'Coins');
+
+    row.append(name, amount);
+    box.appendChild(row);
+  });
+}
+
+/* ---------- Settings ---------- */
+
+async function loadSettings() {
+  try {
+    const response = await fetch('/api/settings');
+    const result = await response.json();
+
+    if (!result.success || !result.settings) return;
+
+    const s = result.settings;
+
+    setText('contactMessage', s.contact_message || 'Need promotion? Contact us today.');
+    setText('contactWhatsapp', s.contact_whatsapp || 'Not Available');
+    setText('contactTelegram', s.contact_telegram || 'Not Available');
+    setText('contactEmail', s.contact_email || 'Not Available');
+
+    setText(
+      'referralAdsRule',
+      s.referral_activation_ads
+        ? '✅ Watch ' + s.referral_activation_ads + ' ads'
+        : '✅ Watch ads'
+    );
+
+    setText(
+      'referralBonusRule',
+      s.referral_bonus
+        ? '✅ Earn ' + fmt(s.referral_bonus) + ' bonus coins'
+        : '✅ Earn bonus coins'
+    );
+
+    setText('adRewardText', s.ad_reward_coins ? '+' + s.ad_reward_coins + ' Coins' : '—');
+    setText('xpRewardText', s.xp_per_checkin ? '+' + s.xp_per_checkin + ' XP' : '—');
+  } catch (error) {
+    console.error('Settings Error:', error);
+  }
+}
+
+/* ---------- Navigation ---------- */
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+  byId(page).classList.add('active-page');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('nav-active', n.getAttribute('data-page') === page);
+  });
+
+  maybeShowPopupAd(page);
+}
+
+/* ---------- Earning ---------- */
+
+async function watchAd() {
+  if (typeof show_12464354 !== 'function') {
+    showToast('Ad network did not load');
+    return;
+  }
+
+  showToast('Loading ad...');
+
+  try {
+    await show_12464354();
+    adLastAt = Date.now();
+  } catch (error) {
+    showToast('Ad error: ' + (error?.message || 'not completed'));
+    return;
+  }
+
+  showToast('Ad finished, crediting...');
+
+  try {
+    const response = await fetch('/api/watch-ad', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ You earned ' + result.reward + ' coins');
+    } else {
+      showToast(result.error || 'Could not credit reward');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+async function dailyCheckin() {
+  try {
+    const response = await fetch('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Daily Check-In Complete!');
+    } else {
+      showToast(result.error || 'Check-in failed');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+/* ---------- Rewards ---------- */
+
+const KIND_ICONS = { airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const INPUT_STYLE =
+  'width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;';
+
+let marketData = { items: [], plans: [], networks: [] };
+let currentItem = null;
+let currentQuote = null;
+let redeemBusy = false;
+
+function renderFeatured(items) {
+  const card = byId('featuredCard');
+  const box = byId('featuredRewards');
+  if (!card || !box) return;
+
+  const list = (items || []).slice(0, 2);
+
+  if (!list.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  box.innerHTML = list.map(i => `
+    <div class="product-card" onclick="showPage('marketplacePage')" style="cursor:pointer;">
+      <div class="reward-title" style="font-weight:700;font-size:18px;">
+        ${KIND_ICONS[i.kind] || '🎁'} ${esc(i.name)}
+      </div>
+      <div style="color:#6b7280;margin-top:4px;">Tap to redeem</div>
+    </div>
+  `).join('');
+
+  card.style.display = 'block';
+}
+
+async function loadMarket() {
+  try {
+    const response = await fetch('/api/market');
+    const result = await response.json();
+
+    if (!result.success) return;
+
+    marketData = {
+      items: result.items || [],
+      plans: result.plans || [],
+      networks: result.networks || []
+    };
+
+    renderFeatured(marketData.items);
+    renderMarket();
+  } catch (error) {
+    console.error('Market Error:', error);
+  }
+}
+
+function renderMarket() {
+  const container = byId('marketplaceRewards');
+
+  if (!marketData.items.length) {
+    container.innerHTML = '<div class="product-card">No rewards available yet</div>';
+    return;
+  }
+
+  container.innerHTML = marketData.items.map(item => `
+    <div class="product-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div class="reward-title" style="font-weight:700;font-size:18px;">
+          ${KIND_ICONS[item.kind] || '🎁'} ${esc(item.name)}
+        </div>
+        <div class="action-card" style="padding:10px 18px;" onclick="openRedeem(${Number(item.id)})">Redeem</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function fieldBlock(id, label, inner) {
+  return '<div style="margin-bottom:12px;">' +
+    '<label for="' + id + '" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">' +
+    esc(label) + '</label>' + inner + '</div>';
+}
+
+function inputBox(id, type, placeholder) {
+  return '<input id="' + id + '" type="' + type + '" placeholder="' + esc(placeholder || '') +
+    '" style="' + INPUT_STYLE + '" oninput="resetQuote()"' +
+    (type === 'number' || type === 'tel' ? ' inputmode="numeric"' : '') + '>';
+}
+
+function networkSelect(onchange) {
+  return fieldBlock(
+    'rf_network',
+    'Network',
+    '<select id="rf_network" style="' + INPUT_STYLE + '" onchange="' + onchange + '">' +
+    '<option value="">Select network</option>' +
+    marketData.networks.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') +
+    '</select>'
+  );
+}
+
+function buildFields(item) {
+  const k = item.kind;
+
+  if (k === 'airtime') {
+    return networkSelect('resetQuote()') +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_amount',
+        'Amount (₦)',
+        inputBox('rf_amount', 'number', '₦' + item.min + ' – ₦' + item.max)
+      );
+  }
+
+  if (k === 'data') {
+    return networkSelect('refreshPlans()') +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_plan',
+        'Data plan',
+        '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select a network first</option></select>'
+      );
+  }
+
+  if (k === 'cash') {
+    return fieldBlock(
+        'rf_amount',
+        'Amount (₦)',
+        inputBox('rf_amount', 'number', '₦' + item.min + ' – ₦' + item.max)
+      ) +
+      fieldBlock('rf_bank', 'Bank name', inputBox('rf_bank', 'text', 'e.g. Access Bank')) +
+      fieldBlock('rf_acc', 'Account number', inputBox('rf_acc', 'tel', '10 digits')) +
+      fieldBlock('rf_accname', 'Account name', inputBox('rf_accname', 'text', 'Name on the account'));
+  }
+
+  if (k === 'physical') {
+    return fieldBlock('rf_name', 'Full name', inputBox('rf_name', 'text', 'Your full name')) +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_address',
+        'Delivery address',
+        '<textarea id="rf_address" rows="3" style="' + INPUT_STYLE +
+        '" oninput="resetQuote()" placeholder="House number, street, city, state"></textarea>'
+      );
+  }
+
+  return '<div style="color:#6b7280;margin-bottom:12px;">Tap "See cost" to continue.</div>';
+}
+
+function refreshPlans() {
+  const sel = byId('rf_plan');
+  const netEl = byId('rf_network');
+  if (!sel || !netEl) return;
+
+  const net = netEl.value;
+  const plans = marketData.plans.filter(p => p.network === net);
+
+  let first = 'Select a network first';
+  if (net) first = plans.length ? 'Select a plan' : 'No plans for this network';
+
+  sel.innerHTML =
+    '<option value="">' + esc(first) + '</option>' +
+    plans.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name) + '</option>').join('');
+
+  resetQuote();
+}
+
+function openRedeem(id) {
+  const item = marketData.items.find(i => Number(i.id) === Number(id));
+  if (!item) return;
+
+  currentItem = item;
+  currentQuote = null;
+
+  byId('redeemTitle').innerText = item.name;
+  byId('redeemFields').innerHTML = buildFields(item);
+  byId('quoteLine').innerText = '';
+  byId('quoteLine').style.color = '#1f2937';
+  byId('confirmBtn').style.display = 'none';
+  byId('quoteBtn').style.display = 'block';
+  byId('redeemModal').style.display = 'flex';
+}
+
+function closeRedeem() {
+  byId('redeemModal').style.display = 'none';
+  currentItem = null;
+  currentQuote = null;
+}
+
+function resetQuote() {
+  currentQuote = null;
+  const line = byId('quoteLine');
+  const confirm = byId('confirmBtn');
+  if (line) line.innerText = '';
+  if (confirm) confirm.style.display = 'none';
+}
+
+function collectPayload() {
+  const v = id => {
+    const el = byId(id);
+    return el ? String(el.value).trim() : '';
+  };
+
+  const p = { rewardId: currentItem.id };
+  const k = currentItem.kind;
+
+  if (k === 'airtime') {
+    p.network = v('rf_network');
+    p.phone = v('rf_phone');
+    p.amount = Number(v('rf_amount'));
+  }
+
+  if (k === 'data') {
+    p.network = v('rf_network');
+    p.phone = v('rf_phone');
+    p.planId = Number(v('rf_plan'));
+  }
+
+  if (k === 'cash') {
+    p.amount = Number(v('rf_amount'));
+    p.details = {
+      bank: v('rf_bank'),
+      account_number: v('rf_acc'),
+      account_name: v('rf_accname')
+    };
+  }
+
+  if (k === 'physical') {
+    p.details = {
+      full_name: v('rf_name'),
+      phone: v('rf_phone'),
+      address: v('rf_address')
+    };
+  }
+
+  return p;
+}
+
+function showQuoteMessage(text, isError) {
+  const line = byId('quoteLine');
+  line.innerText = text;
+  line.style.color = isError ? '#b91c1c' : '#1f2937';
+}
+
+async function getQuote() {
+  if (!currentItem || redeemBusy) return;
+  redeemBusy = true;
+
+  try {
+    const response = await fetch('/api/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(collectPayload())
+    });
+
+    const d = await response.json();
+
+    if (!d.success) {
+      currentQuote = null;
+      byId('confirmBtn').style.display = 'none';
+      showQuoteMessage(d.error || 'Could not get the cost', true);
+      return;
+    }
+
+    currentQuote = d;
+    const enough = d.balance >= d.coins;
+
+    let text =
+      d.label + '\n' +
+      'Cost: ' + fmt(d.coins) + ' coins\n' +
+      'Your balance: ' + fmt(d.balance) + ' coins';
+
+    if (!enough) text += '\nYou need ' + fmt(d.coins - d.balance) + ' more coins';
+
+    showQuoteMessage(text, !enough);
+    byId('confirmBtn').style.display = enough ? 'block' : 'none';
+  } catch (e) {
+    showQuoteMessage(e.message, true);
+  } finally {
+    redeemBusy = false;
+  }
+}
+
+async function confirmRedeem() {
+  if (!currentItem || !currentQuote || redeemBusy) return;
+  redeemBusy = true;
+
+  try {
+    const payload = collectPayload();
+    payload.expected_coins = currentQuote.coins;
+
+    const response = await fetch('/api/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const d = await response.json();
+
+    if (!d.success) {
+      showQuoteMessage(d.error || 'Redemption failed', true);
+      byId('confirmBtn').style.display = 'none';
+      currentQuote = null;
+      return;
+    }
+
+    showToast(d.message || '✅ Redemption submitted');
+    closeRedeem();
+    loadProfile();
+    loadRedemptions();
+  } catch (e) {
+    showQuoteMessage(e.message, true);
+  } finally {
+    redeemBusy = false;
+  }
+}
+
+function statusLabel(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'pending' || s === 'processing') return 'Processing';
+  if (s === 'completed' || s === 'delivered' || s === 'success') return 'Completed';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—';
+}
+
+async function loadRedemptions() {
+  try {
+    const response = await fetch('/api/redemptions');
+    const result = await response.json();
+
+    if (!result.success || !result.redemptions) return;
+
+    const container = byId('rewardHistory');
+
+    if (!result.redemptions.length) {
+      container.innerText = 'No redemptions yet';
+      return;
+    }
+
+    container.innerHTML = result.redemptions.map(redemption => `
+      <div class="product-card">
+        <div style="font-weight:700;margin-bottom:8px;font-size:18px;">
+          🎁 ${esc(redemption.reward_name)}
+        </div>
+        <div>🪙 ${fmt(redemption.coins_spent)} Coins</div>
+        <div style="margin-top:8px;color:#b45309;font-weight:600;">
+          🟡 ${esc(statusLabel(redemption.status))}
+        </div>
+      </div>
+    `).join('');
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+/* ---------- Referrals ---------- */
+
+async function loadReferrals() {
+  try {
+    const response = await fetch('/api/referrals');
+    const r = await response.json();
+    if (!r.success) return;
+
+    referralLink = r.link || '';
+
+    setText('refCount', r.qualified);
+    setText('refGoal', r.goal);
+    setText('profileReferrals', fmt(r.total));
+    setText(
+      'refRewardText',
+      fmt(r.bonus) + ' coins + ' + r.xp +
+      ' XP per qualified referral (' + r.total + ' invited)'
+    );
+
+    const bar = document.querySelector('#referralsPage .progress-track > div');
+    if (bar) {
+      bar.style.width = Math.min((r.qualified / r.goal) * 100, 100) + '%';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function copyReferralCode() {
+  if (!referralLink || referralLink.includes('YOUR_BOT')) {
+    showToast('Referral link is not set up yet');
+    return;
+  }
+
+  navigator.clipboard.writeText(referralLink)
+    .then(() => showToast('✅ Referral link copied'))
+    .catch(() => showToast(referralLink));
+}
+
+/* ---------- Toast ---------- */
+
+function showToast(message) {
+  const toast = byId('toast');
+
+  toast.innerText = message;
+  toast.style.display = 'block';
+
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 10000);
+}
+
+</script>
+
+<div id="redeemModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9000;align-items:flex-end;justify-content:center;">
+<div style="background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px;">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+<div id="redeemTitle" style="font-size:20px;font-weight:700;">Redeem</div>
+<div onclick="closeRedeem()" style="font-size:24px;cursor:pointer;padding:0 6px;">✕</div>
+</div>
+<div id="redeemFields"></div>
+<div id="quoteLine" style="white-space:pre-line;font-weight:600;margin:6px 0 12px;"></div>
+<div id="quoteBtn" class="action-card" onclick="getQuote()">See cost</div>
+<div id="confirmBtn" class="action-card" style="display:none;margin-top:10px;background:#ff7a00;color:#fff;font-weight:700;" onclick="confirmRedeem()">Confirm &amp; redeem</div>
+</div>
+</div>
+
+<div id="toast" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 20px;border-radius:12px;display:none;z-index:9999;font-weight:600;"></div>
+
+</body>
+</html>
