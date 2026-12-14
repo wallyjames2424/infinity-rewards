@@ -3,9 +3,9 @@
 <head>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>Infinity Rewards V4</title>
+<title>Infinity Rewards</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
@@ -29,44 +29,112 @@ data-sdk='show_12464354'>
 </script>
 
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
-:root{--orange:#ff7a00;--orange-dark:#e56f00;--orange-light:#ffb347;--bg:#f8f6f1;--white:#ffffff;--black:#111827;--blue:#2563eb;--text:#1f2937;--muted:#6b7280}
-body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ff7a00;--orange-dark:#e56f00;--orange-light:#ffb347;--bg:#f8f6f1;--ink:#111827;--blue:#2563eb;--text:#1f2937;--muted:#6b7280;--line:#eef0f3}
+body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repeat;color:var(--text);padding:16px;padding-bottom:120px}
 .page{display:none}
-.active-page{display:block}
-.top-bar{background:white;border-radius:22px;padding:16px;margin-bottom:18px;box-shadow:0 10px 25px rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center}
-.top-icon{font-size:22px;font-weight:700}
+.active-page{display:block;animation:pageIn .3s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+.tap{transition:transform .12s ease,box-shadow .2s ease;cursor:pointer}
+.tap:active{transform:scale(.97)}
+
+.top-bar{background:#fff;border-radius:22px;padding:14px 16px;margin-bottom:16px;box-shadow:0 8px 24px rgba(17,24,39,.06);display:flex;justify-content:space-between;align-items:center}
+.top-icon{width:38px;height:38px;border-radius:50%;background:#fff3e6;display:flex;align-items:center;justify-content:center;font-size:18px}
 .brand{text-align:center}
-.brand-title{font-size:28px;font-weight:800;color:var(--orange)}
-.brand-subtitle{font-size:11px;letter-spacing:1px;color:var(--muted);margin-top:4px}
-.hero-card{background:linear-gradient(135deg,#ff7a00,#ff9500,#ffb347);color:white;border-radius:30px;padding:28px;margin-bottom:18px;box-shadow:0 18px 40px rgba(255,122,0,.25);position:relative;overflow:hidden;border-bottom:5px solid #111827}
-.hero-card:before{content:'';position:absolute;top:-40px;right:-40px;width:130px;height:130px;background:rgba(255,255,255,.12);border-radius:50%}
-.hero-card:after{content:'';position:absolute;bottom:-30px;left:-30px;width:100px;height:100px;background:rgba(255,255,255,.08);border-radius:50%}
-.hero-label{font-size:15px;opacity:.95}
-.hero-balance{font-size:58px;font-weight:800;margin-top:8px}
-.hero-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
-.double-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
-.level-card{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:white;padding:18px;border-radius:24px}
-.level-title{font-size:15px;opacity:.9}
-.level-value{font-size:28px;font-weight:800;margin-top:6px}
-.streak-card{background:#111827;color:white;padding:18px;border-radius:24px;border:2px solid var(--orange)}
-.streak-title{font-size:15px;opacity:.9}
-.streak-value{font-size:28px;font-weight:800;margin-top:6px}
-.card{background:white;padding:20px;border-radius:24px;margin-bottom:16px;box-shadow:0 10px 25px rgba(0,0,0,.06)}
-.card-title{font-size:20px;font-weight:700;margin-bottom:12px}
-.progress-track{height:14px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin-top:10px}
-.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#2563eb,#60a5fa)}
-.progress-footer{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;color:var(--muted)}
+.brand-title{font-size:24px;font-weight:800;color:var(--orange);letter-spacing:-.3px}
+.brand-subtitle{font-size:10px;letter-spacing:1.4px;color:var(--muted);margin-top:3px}
+
+.hero-card{background:linear-gradient(135deg,#ff6a00 0%,#ff9500 55%,#ffbe55 100%);color:#fff;border-radius:28px;padding:22px;margin-bottom:16px;box-shadow:0 18px 40px rgba(255,122,0,.28);position:relative;overflow:hidden}
+.hero-card:before{content:'';position:absolute;top:-50px;right:-40px;width:170px;height:170px;background:rgba(255,255,255,.14);border-radius:50%}
+.hero-card:after{content:'';position:absolute;bottom:-60px;left:-30px;width:140px;height:140px;background:rgba(255,255,255,.1);border-radius:50%}
+.hero-card>*{position:relative;z-index:1}
+.hero-top{display:flex;justify-content:space-between;align-items:center}
+.hero-hello{font-size:14px;opacity:.95;font-weight:600}
+.hero-label{font-size:12px;opacity:.85;margin-top:2px;letter-spacing:.5px}
+.hero-coin{font-size:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.hero-balance{font-size:52px;font-weight:800;margin-top:6px;letter-spacing:-1px}
+.hero-actions{display:flex;gap:10px;margin-top:16px}
+.hero-btn{flex:1;border:0;border-radius:14px;padding:13px 10px;font-weight:700;font-size:15px;background:#fff;color:var(--orange-dark);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.hero-btn.ghost{background:rgba(255,255,255,.2);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.35)}
+
+.double-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.level-card{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;padding:16px;border-radius:22px;box-shadow:0 12px 26px rgba(37,99,235,.25)}
+.streak-card{background:linear-gradient(135deg,#1f2937,#111827);color:#fff;padding:16px;border-radius:22px;border:1.5px solid rgba(255,122,0,.7);box-shadow:0 12px 26px rgba(17,24,39,.25)}
+.level-title,.streak-title{font-size:13px;opacity:.9;font-weight:600}
+.level-value,.streak-value{font-size:26px;font-weight:800;margin-top:6px}
+.mini-note{margin-top:6px;font-size:12px;opacity:.8}
+
+.card{background:#fff;padding:18px;border-radius:22px;margin-bottom:16px;box-shadow:0 8px 24px rgba(17,24,39,.06);border:1px solid rgba(17,24,39,.03)}
+.card-title{font-size:18px;font-weight:700;margin-bottom:12px}
+.progress-track{height:12px;background:#eef0f3;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:999px;transition:width .8s ease}
+.progress-footer{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--muted)}
+.row-between{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+
 .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.status-box{text-align:center;padding:14px;background:#fafafa;border-radius:18px}
-.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.action-card{background:white;padding:20px;border-radius:22px;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,.06);cursor:pointer}
-.action-icon{font-size:28px;margin-bottom:10px}
-.product-card{background:white;padding:18px;border-radius:22px;margin-bottom:14px;box-shadow:0 10px 25px rgba(0,0,0,.06)}
-.coin-badge{display:inline-block;background:#fff3df;color:#b45309;padding:6px 12px;border-radius:999px;font-weight:700;margin-top:8px}
-.navbar{position:fixed;bottom:0;left:0;right:0;background:#111827;padding:14px;display:flex;justify-content:space-around;border-top:1px solid rgba(255,255,255,.05)}
-.nav-item{text-align:center;font-size:12px;font-weight:600;color:#d1d5db}
-.nav-active{color:var(--orange)}
+.status-box{text-align:center;padding:14px 8px;background:#faf7f2;border-radius:18px;border:1px solid var(--line)}
+.status-box .big{font-size:26px}
+.status-box .val{font-weight:700;margin-top:6px;font-size:16px}
+.status-box .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#faf7f2;border-radius:18px;padding:16px 10px;text-align:center;border:1px solid var(--line)}
+.tile-ic{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.12)}
+.tile-t{font-weight:700;font-size:14px}
+.g-orange{background:linear-gradient(135deg,#ff7a00,#ffa133)}
+.g-blue{background:linear-gradient(135deg,#2563eb,#60a5fa)}
+.g-purple{background:linear-gradient(135deg,#7c3aed,#a78bfa)}
+.g-green{background:linear-gradient(135deg,#16a34a,#4ade80)}
+
+.earn-row,.reward-card,.contact-row{display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 8px 22px rgba(17,24,39,.06);border:1px solid rgba(17,24,39,.03)}
+.earn-row .tile-ic,.reward-ic,.contact-ic{margin:0;flex:none;width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.12)}
+.earn-info,.reward-info,.contact-info{flex:1;min-width:0}
+.earn-t,.reward-name,.contact-t{font-weight:700;font-size:16px}
+.earn-s,.reward-sub,.contact-s{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.earn-reward{font-weight:800;color:var(--orange-dark);font-size:14px;background:#fff3df;padding:6px 10px;border-radius:999px}
+.reward-go{font-weight:700;color:var(--orange-dark);font-size:14px;white-space:nowrap}
+.contact-row.wa .contact-ic{background:linear-gradient(135deg,#16a34a,#4ade80)}
+.contact-row.tg .contact-ic{background:linear-gradient(135deg,#0284c7,#38bdf8)}
+.contact-row.em .contact-ic{background:linear-gradient(135deg,#ea580c,#fb923c)}
+.contact-go{color:var(--muted);font-size:22px}
+
+.hist-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist-row:last-child{border-bottom:0}
+.hist-name{font-weight:600;font-size:15px}
+.hist-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.hist-amt{font-weight:800;color:#15803d;white-space:nowrap}
+.pill{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.empty{color:var(--muted);text-align:center;padding:14px 6px;font-size:14px}
+
+.skeleton{border-radius:20px;height:76px;margin-bottom:12px;background:linear-gradient(90deg,#f1f1f1 25%,#fafafa 50%,#f1f1f1 75%);background-size:400px 100%;animation:shimmer 1.2s infinite linear}
+
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;text-align:center;border-radius:14px;padding:13px 10px;font-weight:700;font-size:15px;background:#fff3df;color:var(--orange-dark);border:1px solid #ffe0b8}
+.btn.primary{background:linear-gradient(135deg,#ff7a00,#ffa133);color:#fff;border:0;box-shadow:0 8px 18px rgba(255,122,0,.3)}
+.code-box{font-size:30px;font-weight:800;letter-spacing:2px;text-align:center;background:#faf7f2;border:2px dashed #ffd2a1;border-radius:16px;padding:14px;margin-top:4px}
+
+.avatar{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex:none}
+.profile-head{display:flex;align-items:center;gap:14px}
+.profile-name{font-size:24px;font-weight:800;line-height:1.1}
+.badge{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+
+.navbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(17,24,39,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:24px;padding:7px;display:flex;justify-content:space-between;box-shadow:0 14px 30px rgba(0,0,0,.3);z-index:100}
+.nav-item{flex:1;text-align:center;font-size:11px;font-weight:700;color:#9ca3af;padding:8px 2px;border-radius:17px;transition:background .25s,color .25s;cursor:pointer}
+.nav-item .ni{display:block;font-size:20px;margin-bottom:2px}
+.nav-active{color:#fff;background:linear-gradient(135deg,#ff7a00,#ffa133);box-shadow:0 6px 14px rgba(255,122,0,.4)}
+
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:9999;font-weight:600;font-size:14px;max-width:90%;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.3);animation:toastIn .25s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+#redeemModal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(17,24,39,.55);z-index:9000;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:26px 26px 0 0;padding:12px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetIn .28s ease}
+@keyframes sheetIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.grab{width:44px;height:5px;border-radius:99px;background:#e5e7eb;margin:0 auto 14px}
+.sheet input,.sheet select,.sheet textarea{outline:none;background:#faf7f2}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,122,0,.15)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 </head>
@@ -86,12 +154,17 @@ body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
 </div>
 
 <div class="hero-card">
-<div style="display:flex;justify-content:space-between;align-items:center;">
-<div style="font-size:58px;">🪙</div>
-<div style="text-align:right;">
-<div class="hero-label">Coin Balance</div>
-<div class="hero-balance" id="balance">—</div>
+<div class="hero-top">
+<div>
+<div class="hero-hello" id="heroHello">Welcome back 👋</div>
+<div class="hero-label">COIN BALANCE</div>
 </div>
+<div class="hero-coin">🪙</div>
+</div>
+<div class="hero-balance" id="balance">—</div>
+<div class="hero-actions">
+<button type="button" class="hero-btn tap" onclick="watchAd()">▶ Watch ad</button>
+<button type="button" class="hero-btn ghost tap" onclick="showPage('marketplacePage')">🎁 Redeem</button>
 </div>
 </div>
 
@@ -99,86 +172,51 @@ body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
 <div class="level-card">
 <div class="level-title">👑 Level</div>
 <div class="level-value" id="level">—</div>
-<div id="levelName" style="margin-top:8px;font-size:13px;opacity:.85;">&nbsp;</div>
+<div class="mini-note" id="levelName">&nbsp;</div>
 </div>
 <div class="streak-card">
 <div class="streak-title">🔥 Streak</div>
 <div class="streak-value" id="streak">—</div>
-<div style="margin-top:8px;font-size:13px;opacity:.85;">Stay Active</div>
+<div class="mini-note">Check in daily to keep it</div>
 </div>
 </div>
 
 <div class="card">
 <div class="card-title">⭐ XP Progress</div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+<div class="row-between">
 <div id="levelProgress">—</div>
 <div id="xpText">XP: —</div>
 </div>
 <div class="progress-track"><div id="xpBar" class="progress-fill"></div></div>
 <div class="progress-footer">
-<span>Next Level</span>
+<span>Next level</span>
 <span id="nextLevelName">—</span>
 </div>
 </div>
 
 <div class="card">
-<div class="card-title">📋 Activity Status</div>
+<div class="card-title">📋 Today</div>
 <div class="status-grid">
 <div class="status-box">
-<div style="font-size:32px;">🎬</div>
-<div id="adsRemaining" style="font-weight:700;margin-top:8px;">—</div>
-<div style="font-size:13px;color:#6b7280;">Ads Remaining</div>
+<div class="big">🎬</div>
+<div class="val" id="adsRemaining">—</div>
+<div class="lbl">Ads remaining</div>
 </div>
 <div class="status-box">
-<div style="font-size:32px;">📅</div>
-<div id="checkinStatus" style="font-weight:700;margin-top:8px;">—</div>
-<div style="font-size:13px;color:#6b7280;">Daily Check-In</div>
+<div class="big">📅</div>
+<div class="val" id="checkinStatus">—</div>
+<div class="lbl">Daily check-in</div>
 </div>
 </div>
 </div>
 
 <div class="card">
 <div class="card-title">⚡ Quick Actions</div>
-<div class="action-grid">
-<div class="action-card" onclick="watchAd()">
-<div class="action-icon">🎬</div>
-<div>Watch Ads</div>
-</div>
-<div class="action-card" onclick="dailyCheckin()">
-<div class="action-icon">📅</div>
-<div>Check In</div>
-</div>
-<div class="action-card" onclick="showPage('marketplacePage')">
-<div class="action-icon">🎁</div>
-<div>Rewards</div>
-</div>
-<div class="action-card" onclick="showPage('referralsPage')">
-<div class="action-icon">👥</div>
-<div>Referrals</div>
-</div>
-</div>
-</div>
-
-<div class="card">
-<div class="card-title">📣 Advertise With Us</div>
-<p id="contactMessage">Need promotion? Contact us today.</p>
-<br>
-<div id="contactOptions">
-<div class="product-card">
-📱 WhatsApp
-<br><br>
-<span id="contactWhatsapp">Loading...</span>
-</div>
-<div class="product-card">
-📢 Telegram
-<br><br>
-<span id="contactTelegram">Loading...</span>
-</div>
-<div class="product-card">
-📧 Email
-<br><br>
-<span id="contactEmail">Loading...</span>
-</div>
+<div class="tiles">
+<div class="tile tap" onclick="watchAd()"><div class="tile-ic g-orange">🎬</div><div class="tile-t">Watch Ads</div></div>
+<div class="tile tap" onclick="dailyCheckin()"><div class="tile-ic g-blue">📅</div><div class="tile-t">Check In</div></div>
+<div class="tile tap" onclick="showPage('marketplacePage')"><div class="tile-ic g-purple">🎁</div><div class="tile-t">Rewards</div></div>
+<div class="tile tap" onclick="showPage('referralsPage')"><div class="tile-ic g-green">👥</div><div class="tile-t">Referrals</div></div>
 </div>
 </div>
 
@@ -189,7 +227,30 @@ body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
 
 <div class="card">
 <div class="card-title">📜 Recent Activity</div>
-<div id="history">Loading...</div>
+<div id="history"><div class="skeleton"></div><div class="skeleton"></div></div>
+</div>
+
+<div class="card">
+<div class="card-title">📣 Advertise With Us</div>
+<p id="contactMessage" style="margin-bottom:14px;color:var(--muted);">Need promotion? Contact us today.</p>
+
+<div class="contact-row wa tap" id="contactRow_whatsapp" onclick="openContact('whatsapp')">
+<div class="contact-ic">💬</div>
+<div class="contact-info"><div class="contact-t">WhatsApp</div><div class="contact-s" id="contactWhatsapp">—</div></div>
+<div class="contact-go">›</div>
+</div>
+
+<div class="contact-row tg tap" id="contactRow_telegram" onclick="openContact('telegram')">
+<div class="contact-ic">✈️</div>
+<div class="contact-info"><div class="contact-t">Telegram</div><div class="contact-s" id="contactTelegram">—</div></div>
+<div class="contact-go">›</div>
+</div>
+
+<div class="contact-row em tap" id="contactRow_email" onclick="openContact('email')">
+<div class="contact-ic">✉️</div>
+<div class="contact-info"><div class="contact-t">Email</div><div class="contact-s" id="contactEmail">—</div></div>
+<div class="contact-go">›</div>
+</div>
 </div>
 
 </div>
@@ -210,41 +271,33 @@ body{background:var(--bg);color:var(--text);padding:18px;padding-bottom:110px}
 <div class="card-title">Today's Progress</div>
 <div class="status-grid">
 <div class="status-box">
-<div style="font-size:28px;">🪙</div>
-<div id="coinsToday" style="font-weight:700;">—</div>
-<div>Coins Today</div>
+<div class="big">🪙</div>
+<div class="val" id="coinsToday">—</div>
+<div class="lbl">Coins today</div>
 </div>
 <div class="status-box">
-<div style="font-size:28px;">⭐</div>
-<div id="xpToday" style="font-weight:700;">—</div>
-<div>XP Today</div>
+<div class="big">⭐</div>
+<div class="val" id="xpToday">—</div>
+<div class="lbl">XP today</div>
 </div>
 </div>
 </div>
 
-<div class="action-card" onclick="watchAd()">
-<div class="action-icon">🎬</div>
-Watch Ads
-<br><br>
-<strong id="adRewardText">—</strong>
+<div class="earn-row tap" onclick="watchAd()">
+<div class="tile-ic g-orange">🎬</div>
+<div class="earn-info"><div class="earn-t">Watch Ads</div><div class="earn-s">Earn coins for every ad</div></div>
+<div class="earn-reward" id="adRewardText">—</div>
 </div>
 
-<br>
-
-<div class="action-card" onclick="dailyCheckin()">
-<div class="action-icon">📅</div>
-Daily Check-In
-<br><br>
-<strong id="xpRewardText">—</strong>
+<div class="earn-row tap" onclick="dailyCheckin()">
+<div class="tile-ic g-blue">📅</div>
+<div class="earn-info"><div class="earn-t">Daily Check-In</div><div class="earn-s">Build your streak</div></div>
+<div class="earn-reward" id="xpRewardText">—</div>
 </div>
 
-<br>
-
-<div class="action-card" id="sponsoredSoon">
-<div class="action-icon">📢</div>
-Sponsored Tasks
-<br><br>
-Coming Soon
+<div class="earn-row" id="sponsoredSoon">
+<div class="tile-ic g-purple">📢</div>
+<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div>
 </div>
 
 <div class="card" id="sponsoredTaskBox" style="display:none;"></div>
@@ -264,9 +317,7 @@ Coming Soon
 </div>
 
 <div id="marketplaceRewards">
-<div class="product-card">
-<div class="reward-title">Loading rewards...</div>
-</div>
+<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
 </div>
 
 </div>
@@ -277,7 +328,7 @@ Coming Soon
 <div class="top-bar">
 <div class="top-icon">👥</div>
 <div class="brand">
-<div class="brand-title">Invite & Earn</div>
+<div class="brand-title">Invite &amp; Earn</div>
 <div class="brand-subtitle">GROW YOUR NETWORK</div>
 </div>
 <div class="top-icon">🎁</div>
@@ -286,30 +337,30 @@ Coming Soon
 <div class="card">
 <div class="card-title">Referral Progress</div>
 <div class="progress-track">
-<div style="width:0%;height:100%;background:var(--orange);"></div>
+<div style="width:0%;height:100%;background:linear-gradient(90deg,#ff7a00,#ffa133);border-radius:999px;transition:width .8s ease;"></div>
 </div>
-<br>
-<div style="font-weight:700;">
-<span id="refCount">—</span> / <span id="refGoal">—</span> Qualified Referrals
+<div style="font-weight:700;margin-top:12px;">
+<span id="refCount">—</span> / <span id="refGoal">—</span> qualified referrals
 </div>
-<br>
-<div style="color:var(--muted);">
+<div style="color:var(--muted);margin-top:6px;font-size:14px;">
 <span id="refRewardText">Loading...</span>
 </div>
 </div>
 
 <div class="card">
 <div class="card-title">Your Referral Code</div>
-<h2 id="referralCode">Loading...</h2>
-<br>
-<div class="action-card" onclick="copyReferralCode()">Copy Code</div>
+<div class="code-box" id="referralCode">…</div>
+<div class="btn-row">
+<div class="btn tap" onclick="copyReferralCode()">📋 Copy link</div>
+<div class="btn primary tap" onclick="shareReferral()">📤 Share</div>
+</div>
 </div>
 
 <div class="card">
-<div class="card-title">Referral Rules</div>
-<p id="referralAdsRule">✅ Loading referral requirements...</p>
-<p id="referralBonusRule">✅ Loading referral reward...</p>
-<p>✅ Referral becomes qualified</p>
+<div class="card-title">How it works</div>
+<p id="referralAdsRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p id="referralBonusRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p>✅ Then the referral counts as qualified</p>
 </div>
 
 </div>
@@ -327,39 +378,29 @@ Coming Soon
 </div>
 
 <div class="hero-card">
-<div style="font-size:28px;font-weight:800;">🥇 <span id="profileName">Member</span></div>
-<div id="profileLevelName" style="margin-top:8px;">—</div>
-<div id="profileLevelNum" style="margin-top:6px;">—</div>
+<div class="profile-head">
+<div class="avatar" id="avatar">?</div>
+<div>
+<div class="profile-name" id="profileName">Member</div>
+<div>
+<span class="badge" id="profileLevelNum">—</span><span class="badge" id="profileLevelName" style="display:none;"></span>
+</div>
+</div>
+</div>
 </div>
 
 <div class="status-grid">
-<div class="status-box">
-<div>🪙</div>
-<div id="profileCoins">—</div>
-<div>Coins</div>
-</div>
-<div class="status-box">
-<div>⭐</div>
-<div id="profileXP">—</div>
-<div>XP</div>
-</div>
-<div class="status-box">
-<div>👥</div>
-<div id="profileReferrals">—</div>
-<div>Referrals</div>
-</div>
-<div class="status-box">
-<div>🔥</div>
-<div id="profileStreak">—</div>
-<div>Streak</div>
-</div>
+<div class="status-box"><div class="big">🪙</div><div class="val" id="profileCoins">—</div><div class="lbl">Coins</div></div>
+<div class="status-box"><div class="big">⭐</div><div class="val" id="profileXP">—</div><div class="lbl">XP</div></div>
+<div class="status-box"><div class="big">👥</div><div class="val" id="profileReferrals">—</div><div class="lbl">Referrals</div></div>
+<div class="status-box"><div class="big">🔥</div><div class="val" id="profileStreak">—</div><div class="lbl">Streak</div></div>
 </div>
 
-<br>
+<div style="height:16px;"></div>
 
 <div class="card">
 <div class="card-title">Account Status</div>
-<p>Member Status: <span id="memberStatus">—</span></p>
+<p>Member status: <strong id="memberStatus">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
 <a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a>
 </div>
@@ -367,18 +408,18 @@ Coming Soon
 
 <div class="card">
 <div class="card-title">Reward History</div>
-<div id="rewardHistory">Loading history...</div>
+<div id="rewardHistory"><div class="skeleton"></div></div>
 </div>
 
 </div>
 
 <!-- NAVIGATION -->
 <div class="navbar">
-<div class="nav-item nav-active" data-page="homePage" onclick="showPage('homePage')">🏠<br>Home</div>
-<div class="nav-item" data-page="earnPage" onclick="showPage('earnPage')">💰<br>Earn</div>
-<div class="nav-item" data-page="marketplacePage" onclick="showPage('marketplacePage')">🎁<br>Market</div>
-<div class="nav-item" data-page="referralsPage" onclick="showPage('referralsPage')">👥<br>Refer</div>
-<div class="nav-item" data-page="profilePage" onclick="showPage('profilePage')">👤<br>Profile</div>
+<div class="nav-item tap nav-active" data-page="homePage" onclick="showPage('homePage')"><span class="ni">🏠</span>Home</div>
+<div class="nav-item tap" data-page="earnPage" onclick="showPage('earnPage')"><span class="ni">💰</span>Earn</div>
+<div class="nav-item tap" data-page="marketplacePage" onclick="showPage('marketplacePage')"><span class="ni">🎁</span>Market</div>
+<div class="nav-item tap" data-page="referralsPage" onclick="showPage('referralsPage')"><span class="ni">👥</span>Refer</div>
+<div class="nav-item tap" data-page="profilePage" onclick="showPage('profilePage')"><span class="ni">👤</span>Profile</div>
 </div>
 
 <script>
@@ -390,6 +431,7 @@ let referralLink = '';
 const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
+applyTelegramTheme();
 
 const tgUser = tg?.initDataUnsafe?.user;
 
@@ -628,21 +670,28 @@ async function loadProfile() {
     streak = user.streak || 0;
 
     const levelNumber = lvl ? lvl.number : (user.current_level || 1);
-    const levelName = lvl && lvl.name ? lvl.name : '';
+    const rawName = lvl && lvl.name ? String(lvl.name) : '';
+    const levelName =
+      rawName && rawName.toLowerCase() !== ('level ' + levelNumber) ? rawName : '';
     const streakText = streak + (streak === 1 ? ' Day' : ' Days');
     const status = String(user.status || 'active');
+    const displayName = String(user.first_name || user.username || 'Member');
 
-    setText('profileName', user.first_name || user.username || 'Member');
-    setText('balance', fmt(coins));
+    setText('profileName', displayName);
+    setText('heroHello', 'Hi, ' + displayName + ' 👋');
+    setText('avatar', displayName.trim().charAt(0).toUpperCase() || '?');
+    animateNumber('balance', coins);
     setText('profileCoins', fmt(coins));
     setText('profileXP', fmt(xp));
     setText('referralCode', user.referral_code || 'No Code');
 
     setText('level', 'Level ' + levelNumber);
-    setText('levelName', levelName);
+    setText('levelName', levelName || 'Keep earning XP');
     setText('levelProgress', 'Level ' + levelNumber);
     setText('profileLevelNum', 'Level ' + levelNumber);
-    setText('profileLevelName', levelName ? levelName + ' Member' : 'Member');
+    setText('profileLevelName', levelName);
+    const pln = byId('profileLevelName');
+    if (pln) pln.style.display = levelName ? 'inline-block' : 'none';
 
     setText('streak', streakText);
     setText('profileStreak', streakText);
@@ -667,8 +716,8 @@ async function loadProfile() {
 
     if (stats) {
       const left = Math.max(stats.ad_limit - stats.ads_today, 0);
-      setText('adsRemaining', left + ' / ' + stats.ad_limit);
-      setText('checkinStatus', stats.checked_in_today ? 'Done today' : 'Available');
+      setText('adsRemaining', left.toLocaleString() + ' / ' + Number(stats.ad_limit).toLocaleString());
+      setText('checkinStatus', stats.checked_in_today ? 'Done today ✅' : 'Available');
       setText('coinsToday', '+' + fmt(stats.coins_today));
       setText('xpToday', '+' + fmt(stats.xp_today));
     }
@@ -684,28 +733,18 @@ function renderRecent(items) {
   if (!box) return;
 
   if (!items.length) {
-    box.innerText = 'No activity yet';
+    box.innerHTML = '<div class="empty">No activity yet. Watch an ad or check in to get started.</div>';
     return;
   }
 
-  box.innerHTML = '';
-
-  items.forEach(item => {
-    const row = document.createElement('div');
-    row.style.cssText =
-      'display:flex;justify-content:space-between;gap:10px;' +
-      'padding:8px 0;border-bottom:1px solid #f1f5f9;';
-
-    const name = document.createElement('span');
-    name.textContent = item.name;
-
-    const amount = document.createElement('strong');
-    amount.textContent =
-      '+' + fmt(item.amount) + ' ' + (item.unit === 'xp' ? 'XP' : 'Coins');
-
-    row.append(name, amount);
-    box.appendChild(row);
-  });
+  box.innerHTML = items.map(item => `
+    <div class="hist-row">
+      <div class="hist-main">
+        <div class="hist-name">${item.unit === 'xp' ? '⭐' : '🪙'} ${esc(item.name)}</div>
+      </div>
+      <div class="hist-amt">+${fmt(item.amount)} ${item.unit === 'xp' ? 'XP' : 'Coins'}</div>
+    </div>
+  `).join('');
 }
 
 /* ---------- Settings ---------- */
@@ -720,22 +759,32 @@ async function loadSettings() {
     const s = result.settings;
 
     setText('contactMessage', s.contact_message || 'Need promotion? Contact us today.');
-    setText('contactWhatsapp', s.contact_whatsapp || 'Not Available');
-    setText('contactTelegram', s.contact_telegram || 'Not Available');
-    setText('contactEmail', s.contact_email || 'Not Available');
+
+    contactCfg.whatsapp = String(s.contact_whatsapp || '').trim();
+    contactCfg.telegram = String(s.contact_telegram || '').trim();
+    contactCfg.email = String(s.contact_email || '').trim();
+
+    ['whatsapp', 'telegram', 'email'].forEach(k => {
+      const row = byId('contactRow_' + k);
+      if (row) row.style.display = contactCfg[k] ? 'flex' : 'none';
+    });
+
+    setText('contactWhatsapp', contactCfg.whatsapp);
+    setText('contactTelegram', contactCfg.telegram);
+    setText('contactEmail', contactCfg.email);
 
     setText(
       'referralAdsRule',
       s.referral_activation_ads
-        ? '✅ Watch ' + s.referral_activation_ads + ' ads'
-        : '✅ Watch ads'
+        ? '✅ Your friend watches ' + s.referral_activation_ads + ' ads'
+        : '✅ Your friend watches ads'
     );
 
     setText(
       'referralBonusRule',
       s.referral_bonus
-        ? '✅ Earn ' + fmt(s.referral_bonus) + ' bonus coins'
-        : '✅ Earn bonus coins'
+        ? '✅ You earn ' + fmt(s.referral_bonus) + ' bonus coins'
+        : '✅ You earn bonus coins'
     );
 
     setText('adRewardText', s.ad_reward_coins ? '+' + s.ad_reward_coins + ' Coins' : '—');
@@ -822,6 +871,14 @@ async function dailyCheckin() {
 /* ---------- Rewards ---------- */
 
 const KIND_ICONS = { airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const KIND_STYLE = { airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
+const KIND_SUB = {
+  airtime: 'Top up your phone',
+  data: 'Browse data bundles',
+  cash: 'Paid into your bank account',
+  physical: 'Delivered to your address',
+  fixed: 'Tap to redeem'
+};
 const INPUT_STYLE =
   'width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;';
 
@@ -843,11 +900,13 @@ function renderFeatured(items) {
   }
 
   box.innerHTML = list.map(i => `
-    <div class="product-card" onclick="showPage('marketplacePage')" style="cursor:pointer;">
-      <div class="reward-title" style="font-weight:700;font-size:18px;">
-        ${KIND_ICONS[i.kind] || '🎁'} ${esc(i.name)}
+    <div class="reward-card tap" onclick="showPage('marketplacePage')">
+      <div class="reward-ic ${KIND_STYLE[i.kind] || 'g-purple'}">${KIND_ICONS[i.kind] || '🎁'}</div>
+      <div class="reward-info">
+        <div class="reward-name">${esc(i.name)}</div>
+        <div class="reward-sub">${esc(KIND_SUB[i.kind] || 'Tap to redeem')}</div>
       </div>
-      <div style="color:#6b7280;margin-top:4px;">Tap to redeem</div>
+      <div class="reward-go">›</div>
     </div>
   `).join('');
 
@@ -878,18 +937,18 @@ function renderMarket() {
   const container = byId('marketplaceRewards');
 
   if (!marketData.items.length) {
-    container.innerHTML = '<div class="product-card">No rewards available yet</div>';
+    container.innerHTML = '<div class="empty">No rewards available yet. Check back soon.</div>';
     return;
   }
 
   container.innerHTML = marketData.items.map(item => `
-    <div class="product-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <div class="reward-title" style="font-weight:700;font-size:18px;">
-          ${KIND_ICONS[item.kind] || '🎁'} ${esc(item.name)}
-        </div>
-        <div class="action-card" style="padding:10px 18px;" onclick="openRedeem(${Number(item.id)})">Redeem</div>
+    <div class="reward-card tap" onclick="openRedeem(${Number(item.id)})">
+      <div class="reward-ic ${KIND_STYLE[item.kind] || 'g-purple'}">${KIND_ICONS[item.kind] || '🎁'}</div>
+      <div class="reward-info">
+        <div class="reward-name">${esc(item.name)}</div>
+        <div class="reward-sub">${esc(KIND_SUB[item.kind] || 'Tap to redeem')}</div>
       </div>
+      <div class="reward-go">Redeem ›</div>
     </div>
   `).join('');
 }
@@ -1141,6 +1200,23 @@ function statusLabel(status) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—';
 }
 
+function statusChip(status) {
+  const s = String(status || '').toLowerCase();
+  let bg = '#fff3df';
+  let fg = '#b45309';
+
+  if (s === 'completed' || s === 'delivered' || s === 'success') {
+    bg = '#dcfce7';
+    fg = '#15803d';
+  } else if (s === 'rejected' || s === 'failed' || s === 'refunded' || s === 'cancelled') {
+    bg = '#fee2e2';
+    fg = '#b91c1c';
+  }
+
+  return '<span class="pill" style="background:' + bg + ';color:' + fg + ';">' +
+    esc(statusLabel(status)) + '</span>';
+}
+
 async function loadRedemptions() {
   try {
     const response = await fetch('/api/redemptions');
@@ -1151,19 +1227,17 @@ async function loadRedemptions() {
     const container = byId('rewardHistory');
 
     if (!result.redemptions.length) {
-      container.innerText = 'No redemptions yet';
+      container.innerHTML = '<div class="empty">No redemptions yet.</div>';
       return;
     }
 
-    container.innerHTML = result.redemptions.map(redemption => `
-      <div class="product-card">
-        <div style="font-weight:700;margin-bottom:8px;font-size:18px;">
-          🎁 ${esc(redemption.reward_name)}
+    container.innerHTML = result.redemptions.map(r => `
+      <div class="hist-row">
+        <div class="hist-main">
+          <div class="hist-name">🎁 ${esc(r.reward_name)}</div>
+          <div class="hist-sub">🪙 ${fmt(r.coins_spent)} coins</div>
         </div>
-        <div>🪙 ${fmt(redemption.coins_spent)} Coins</div>
-        <div style="margin-top:8px;color:#b45309;font-weight:600;">
-          🟡 ${esc(statusLabel(redemption.status))}
-        </div>
+        ${statusChip(r.status)}
       </div>
     `).join('');
   } catch (error) {
@@ -1210,7 +1284,122 @@ function copyReferralCode() {
     .catch(() => showToast(referralLink));
 }
 
+
+/* ---------- Contact, share, polish helpers ---------- */
+
+const contactCfg = { whatsapp: '', telegram: '', email: '' };
+const shownNumbers = {};
+
+function applyTelegramTheme() {
+  try {
+    tg?.setHeaderColor?.('#111827');
+    tg?.setBackgroundColor?.('#f8f6f1');
+    tg?.setBottomBarColor?.('#111827');
+  } catch (e) {}
+}
+
+function animateNumber(id, target) {
+  const el = byId(id);
+  if (!el) return;
+
+  const from = shownNumbers[id] || 0;
+  shownNumbers[id] = target;
+
+  const reduce =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduce || from === target) {
+    el.innerText = fmt(target);
+    return;
+  }
+
+  const start = performance.now();
+  const duration = 600;
+
+  function step(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.innerText = fmt(Math.round(from + (target - from) * eased));
+    if (t < 1) requestAnimationFrame(step);
+  }
+
+  requestAnimationFrame(step);
+}
+
+function copyText(text) {
+  try {
+    navigator.clipboard.writeText(text);
+  } catch (e) {}
+}
+
+function openExternal(url) {
+  try {
+    if (url.indexOf('https://t.me/') === 0 && tg?.openTelegramLink) {
+      tg.openTelegramLink(url);
+      return;
+    }
+    if (tg?.openLink) {
+      tg.openLink(url);
+      return;
+    }
+    window.open(url, '_blank');
+  } catch (e) {
+    showToast('Could not open the link');
+  }
+}
+
+function openContact(kind) {
+  const raw = String(contactCfg[kind] || '').trim();
+  if (!raw) return;
+
+  if (kind === 'whatsapp') {
+    let digits = raw.replace(/[^\d]/g, '');
+    if (digits.length === 11 && digits.charAt(0) === '0') digits = '234' + digits.slice(1);
+    if (digits.length < 8) {
+      showToast('WhatsApp number is not set up yet');
+      return;
+    }
+    openExternal('https://wa.me/' + digits);
+    return;
+  }
+
+  if (kind === 'telegram') {
+    let url = raw;
+    if (!/^https?:\/\//i.test(url)) {
+      const handle = raw.replace(/^@/, '').replace(/^(https?:\/\/)?t\.me\//i, '');
+      url = 'https://t.me/' + handle;
+    }
+    openExternal(url);
+    return;
+  }
+
+  if (kind === 'email') {
+    copyText(raw);
+    try {
+      window.open('mailto:' + raw, '_blank');
+    } catch (e) {}
+    showToast('Email address copied: ' + raw);
+  }
+}
+
+function shareReferral() {
+  if (!referralLink || referralLink.includes('YOUR_BOT')) {
+    showToast('Referral link is not set up yet');
+    return;
+  }
+
+  const text = 'Join me on Infinity Rewards and start earning coins!';
+  const url =
+    'https://t.me/share/url?url=' + encodeURIComponent(referralLink) +
+    '&text=' + encodeURIComponent(text);
+
+  if (tg?.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
+}
+
 /* ---------- Toast ---------- */
+
+let toastTimer = null;
 
 function showToast(message) {
   const toast = byId('toast');
@@ -1218,27 +1407,29 @@ function showToast(message) {
   toast.innerText = message;
   toast.style.display = 'block';
 
-  setTimeout(() => {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     toast.style.display = 'none';
-  }, 10000);
+  }, 6000);
 }
 
 </script>
 
-<div id="redeemModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9000;align-items:flex-end;justify-content:center;">
-<div style="background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px;">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-<div id="redeemTitle" style="font-size:20px;font-weight:700;">Redeem</div>
-<div onclick="closeRedeem()" style="font-size:24px;cursor:pointer;padding:0 6px;">✕</div>
+<div id="redeemModal" onclick="if(event.target===this)closeRedeem()">
+<div class="sheet">
+<div class="grab"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+<div id="redeemTitle" style="font-size:20px;font-weight:800;">Redeem</div>
+<div onclick="closeRedeem()" style="font-size:22px;cursor:pointer;padding:4px 10px;color:#6b7280;">✕</div>
 </div>
 <div id="redeemFields"></div>
-<div id="quoteLine" style="white-space:pre-line;font-weight:600;margin:6px 0 12px;"></div>
-<div id="quoteBtn" class="action-card" onclick="getQuote()">See cost</div>
-<div id="confirmBtn" class="action-card" style="display:none;margin-top:10px;background:#ff7a00;color:#fff;font-weight:700;" onclick="confirmRedeem()">Confirm &amp; redeem</div>
+<div id="quoteLine" style="white-space:pre-line;font-weight:600;margin:6px 0 14px;"></div>
+<div id="quoteBtn" class="btn tap" onclick="getQuote()">See cost</div>
+<div id="confirmBtn" class="btn primary tap" style="display:none;margin-top:10px;" onclick="confirmRedeem()">Confirm &amp; redeem</div>
 </div>
 </div>
 
-<div id="toast" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 20px;border-radius:12px;display:none;z-index:9999;font-weight:600;"></div>
+<div id="toast"></div>
 
 </body>
 </html>
