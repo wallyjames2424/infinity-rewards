@@ -9,19 +9,13 @@ const supabase = createClient(
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') {
-      return res.status(405).json({
-        success: false,
-        error: 'POST only'
-      });
+      return res.status(405).json({ success: false, error: 'POST only' });
     }
 
     const tgUser = verifyTelegram(req);
 
     if (!tgUser || !tgUser.id) {
-      return res.status(401).json({
-        success: false,
-        error: 'Unauthorized'
-      });
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
 
     const { id, username, first_name } = tgUser;
@@ -33,21 +27,17 @@ export default async function handler(req, res) {
       .maybeSingle();
 
     if (existingError) {
-      return res.status(500).json({
-        success: false,
-        error: existingError.message
-      });
+      return res.status(500).json({ success: false, error: existingError.message });
     }
 
     if (existingUser) {
-      return res.status(200).json({
-        success: true,
-        user: existingUser
-      });
+      if (tgUser.start_param) {
+        console.log('register: existing user, referral ignored, start_param=' + tgUser.start_param);
+      }
+      return res.status(200).json({ success: true, user: existingUser });
     }
 
-    const referralCode =
-      'INF' + Math.floor(10000 + Math.random() * 90000);
+    const referralCode = 'INF' + Math.floor(10000 + Math.random() * 90000);
 
     const { data: newUser, error: createError } = await supabase
       .from('user_profiles')
@@ -68,24 +58,27 @@ export default async function handler(req, res) {
       .single();
 
     if (createError) {
-      return res.status(500).json({
-        success: false,
-        error: createError.message
-      });
+      return res.status(500).json({ success: false, error: createError.message });
     }
 
-    // Record the referral for brand-new users only
-    const refCode = (tgUser.start_param || '').trim();
+    const refCode = String(tgUser.start_param || '').trim();
+    console.log('register: new user, start_param=' + (refCode || 'none'));
 
     if (refCode) {
       try {
-        const { data: referrer } = await supabase
+        const { data: referrer, error: referrerError } = await supabase
           .from('user_profiles')
           .select('id')
           .eq('referral_code', refCode)
           .maybeSingle();
 
-        if (referrer && referrer.id !== newUser.id) {
+        if (referrerError) console.error('referral lookup error:', referrerError);
+
+        if (!referrer) {
+          console.error('referral code not found: ' + refCode);
+        } else if (referrer.id === newUser.id) {
+          console.error('referral ignored: self referral');
+        } else {
           const { error: refInsertError } = await supabase
             .from('referrals')
             .insert([
@@ -98,6 +91,8 @@ export default async function handler(req, res) {
 
           if (refInsertError) {
             console.error('referral insert error:', refInsertError);
+          } else {
+            console.log('referral created: referrer ' + referrer.id + ' -> user ' + newUser.id);
           }
         }
       } catch (e) {
@@ -105,14 +100,8 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json({
-      success: true,
-      user: newUser
-    });
+    return res.status(200).json({ success: true, user: newUser });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    return res.status(500).json({ success: false, error: error.message });
   }
 }
