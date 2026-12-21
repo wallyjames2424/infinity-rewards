@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+<title>Infinity Rewards</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function () {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = function (url, options) {
+    options = options || {};
+    if (typeof url === 'string' && url.startsWith('/api/')) {
+      options.headers = Object.assign({}, options.headers, {
+        'x-telegram-init-data': window.Telegram?.WebApp?.initData || ''
+      });
+    }
+    return originalFetch(url, options);
+  };
+})();
+</script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src='//libtl.com/sdk.js'
+data-zone='12464354'
+data-sdk='show_12464354'>
+</script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--orange:#ff7a00;--orange-dark:#e56f00;--orange-light:#ffb347;--bg:#f8f6f1;--ink:#111827;--blue:#2563eb;--text:#1f2937;--muted:#6b7280;--line:#eef0f3}
+body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repeat;color:var(--text);padding:16px;padding-bottom:120px}
+.page{display:none}
+.active-page{display:block;animation:pageIn .3s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+.tap{transition:transform .12s ease,box-shadow .2s ease;cursor:pointer}
+.tap:active{transform:scale(.97)}
+
+.top-bar{background:#fff;border-radius:22px;padding:14px 16px;margin-bottom:16px;box-shadow:0 8px 24px rgba(17,24,39,.06);display:flex;justify-content:space-between;align-items:center}
+.top-icon{width:38px;height:38px;border-radius:50%;background:#fff3e6;display:flex;align-items:center;justify-content:center;font-size:18px}
+.brand{text-align:center}
+.brand-title{font-size:24px;font-weight:800;color:var(--orange);letter-spacing:-.3px}
+.brand-subtitle{font-size:10px;letter-spacing:1.4px;color:var(--muted);margin-top:3px}
+
+.hero-card{background:linear-gradient(135deg,#ff6a00 0%,#ff9500 55%,#ffbe55 100%);color:#fff;border-radius:28px;padding:22px;margin-bottom:16px;box-shadow:0 18px 40px rgba(255,122,0,.28);position:relative;overflow:hidden}
+.hero-card:before{content:'';position:absolute;top:-50px;right:-40px;width:170px;height:170px;background:rgba(255,255,255,.14);border-radius:50%}
+.hero-card:after{content:'';position:absolute;bottom:-60px;left:-30px;width:140px;height:140px;background:rgba(255,255,255,.1);border-radius:50%}
+.hero-card>*{position:relative;z-index:1}
+.hero-top{display:flex;justify-content:space-between;align-items:center}
+.hero-hello{font-size:14px;opacity:.95;font-weight:600}
+.hero-label{font-size:12px;opacity:.85;margin-top:2px;letter-spacing:.5px}
+.hero-coin{font-size:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.hero-balance{font-size:52px;font-weight:800;margin-top:6px;letter-spacing:-1px}
+.hero-actions{display:flex;gap:10px;margin-top:16px}
+.hero-btn{flex:1;border:0;border-radius:14px;padding:13px 10px;font-weight:700;font-size:15px;background:#fff;color:var(--orange-dark);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.hero-btn.ghost{background:rgba(255,255,255,.2);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.35)}
+
+.double-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.level-card{background:linear-gradient(135deg,#2563eb,#1e40af);color:#fff;padding:16px;border-radius:22px;box-shadow:0 12px 26px rgba(37,99,235,.25)}
+.streak-card{background:linear-gradient(135deg,#1f2937,#111827);color:#fff;padding:16px;border-radius:22px;border:1.5px solid rgba(255,122,0,.7);box-shadow:0 12px 26px rgba(17,24,39,.25)}
+.level-title,.streak-title{font-size:13px;opacity:.9;font-weight:600}
+.level-value,.streak-value{font-size:26px;font-weight:800;margin-top:6px}
+.mini-note{margin-top:6px;font-size:12px;opacity:.8}
+
+.card{background:#fff;padding:18px;border-radius:22px;margin-bottom:16px;box-shadow:0 8px 24px rgba(17,24,39,.06);border:1px solid rgba(17,24,39,.03)}
+.card-title{font-size:18px;font-weight:700;margin-bottom:12px}
+.progress-track{height:12px;background:#eef0f3;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:999px;transition:width .8s ease}
+.progress-footer{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--muted)}
+.row-between{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.status-box{text-align:center;padding:14px 8px;background:#faf7f2;border-radius:18px;border:1px solid var(--line)}
+.status-box .big{font-size:26px}
+.status-box .val{font-weight:700;margin-top:6px;font-size:16px}
+.status-box .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#faf7f2;border-radius:18px;padding:16px 10px;text-align:center;border:1px solid var(--line)}
+.tile-ic{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 8px;color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.12)}
+.tile-t{font-weight:700;font-size:14px}
+.g-orange{background:linear-gradient(135deg,#ff7a00,#ffa133)}
+.g-blue{background:linear-gradient(135deg,#2563eb,#60a5fa)}
+.g-purple{background:linear-gradient(135deg,#7c3aed,#a78bfa)}
+.g-green{background:linear-gradient(135deg,#16a34a,#4ade80)}
+
+.earn-row,.reward-card,.contact-row{display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 8px 22px rgba(17,24,39,.06);border:1px solid rgba(17,24,39,.03)}
+.earn-row .tile-ic,.reward-ic,.contact-ic{margin:0;flex:none;width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.12)}
+.earn-info,.reward-info,.contact-info{flex:1;min-width:0}
+.earn-t,.reward-name,.contact-t{font-weight:700;font-size:16px}
+.earn-s,.reward-sub,.contact-s{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.earn-reward{font-weight:800;color:var(--orange-dark);font-size:14px;background:#fff3df;padding:6px 10px;border-radius:999px}
+.reward-go{font-weight:700;color:var(--orange-dark);font-size:14px;white-space:nowrap}
+.contact-row.wa .contact-ic{background:linear-gradient(135deg,#16a34a,#4ade80)}
+.contact-row.tg .contact-ic{background:linear-gradient(135deg,#0284c7,#38bdf8)}
+.contact-row.em .contact-ic{background:linear-gradient(135deg,#ea580c,#fb923c)}
+.contact-go{color:var(--muted);font-size:22px}
+
+.hist-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist-row:last-child{border-bottom:0}
+.hist-name{font-weight:600;font-size:15px}
+.hist-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.hist-amt{font-weight:800;color:#15803d;white-space:nowrap}
+.pill{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.empty{color:var(--muted);text-align:center;padding:14px 6px;font-size:14px}
+
+.skeleton{border-radius:20px;height:76px;margin-bottom:12px;background:linear-gradient(90deg,#f1f1f1 25%,#fafafa 50%,#f1f1f1 75%);background-size:400px 100%;animation:shimmer 1.2s infinite linear}
+
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;text-align:center;border-radius:14px;padding:13px 10px;font-weight:700;font-size:15px;background:#fff3df;color:var(--orange-dark);border:1px solid #ffe0b8}
+.btn.primary{background:linear-gradient(135deg,#ff7a00,#ffa133);color:#fff;border:0;box-shadow:0 8px 18px rgba(255,122,0,.3)}
+.code-box{font-size:30px;font-weight:800;letter-spacing:2px;text-align:center;background:#faf7f2;border:2px dashed #ffd2a1;border-radius:16px;padding:14px;margin-top:4px}
+
+.avatar{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex:none}
+.profile-head{display:flex;align-items:center;gap:14px}
+.profile-name{font-size:24px;font-weight:800;line-height:1.1}
+.badge{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+
+.navbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(17,24,39,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:24px;padding:7px;display:flex;justify-content:space-between;box-shadow:0 14px 30px rgba(0,0,0,.3);z-index:100}
+.nav-item{flex:1;text-align:center;font-size:11px;font-weight:700;color:#9ca3af;padding:8px 2px;border-radius:17px;transition:background .25s,color .25s;cursor:pointer}
+.nav-item .ni{display:block;font-size:20px;margin-bottom:2px}
+.nav-active{color:#fff;background:linear-gradient(135deg,#ff7a00,#ffa133);box-shadow:0 6px 14px rgba(255,122,0,.4)}
+
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:9999;font-weight:600;font-size:14px;max-width:90%;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.3);animation:toastIn .25s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+#redeemModal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(17,24,39,.55);z-index:9000;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:26px 26px 0 0;padding:12px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetIn .28s ease}
+@keyframes sheetIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.grab{width:44px;height:5px;border-radius:99px;background:#e5e7eb;margin:0 auto 14px}
+.sheet input,.sheet select,.sheet textarea{outline:none;background:#faf7f2}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,122,0,.15)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hub-card{border:2px solid transparent}
+.hub-card.won{border-color:#16a34a;background:#f0fdf4}
+.hub-card.lost{border-color:#dc2626;background:#fef2f2}
+.hub-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hub-title{font-weight:800;font-size:15px;letter-spacing:.3px}
+.hub-date{font-size:13px;color:var(--muted);margin-top:2px}
+.hub-pill{background:#f3f4f6;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.hub-code{font-size:30px;font-weight:800;text-align:center;margin:16px 0 4px;letter-spacing:1px;word-break:break-all}
+.hub-meta{text-align:center;color:var(--muted);font-size:13px}
+.react-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.react-pill{border:1.5px solid #e5e7eb;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;background:#fff;cursor:pointer}
+.react-pill.on{border-color:var(--orange);background:#fff3df;color:var(--orange-dark)}
+.react-pill.locked{opacity:.75;cursor:default}
+.result{margin-top:12px;text-align:center;font-weight:800;border-radius:12px;padding:8px}
+.result.won{background:#dcfce7;color:#15803d}
+.result.lost{background:#fee2e2;color:#b91c1c}
+.notice{background:#fff8e6;border:1px solid #ffe2a8;border-radius:16px;padding:12px 14px;font-size:13px;color:#7a5a00;margin-bottom:16px}
+</style>
+
+</head>
+
+<body>
+
+<!-- HOME PAGE -->
+<div id="homePage" class="page active-page">
+
+<div class="top-bar">
+<div class="top-icon">☰</div>
+<div class="brand">
+<div class="brand-title">∞ Infinity Rewards</div>
+<div class="brand-subtitle">WATCH • EARN • GROW • REDEEM</div>
+</div>
+<div class="top-icon">🔔</div>
+</div>
+
+<div class="hero-card">
+<div class="hero-top">
+<div>
+<div class="hero-hello" id="heroHello">Welcome back 👋</div>
+<div class="hero-label">COIN BALANCE</div>
+</div>
+<div class="hero-coin">🪙</div>
+</div>
+<div class="hero-balance" id="balance">—</div>
+<div class="hero-actions">
+<button type="button" class="hero-btn tap" onclick="watchAd()">▶ Watch ad</button>
+<button type="button" class="hero-btn ghost tap" onclick="showPage('marketplacePage')">🎁 Redeem</button>
+</div>
+</div>
+
+<div class="double-card">
+<div class="level-card">
+<div class="level-title">👑 Level</div>
+<div class="level-value" id="level">—</div>
+<div class="mini-note" id="levelName">&nbsp;</div>
+</div>
+<div class="streak-card">
+<div class="streak-title">🔥 Streak</div>
+<div class="streak-value" id="streak">—</div>
+<div class="mini-note">Check in daily to keep it</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">⭐ XP Progress</div>
+<div class="row-between">
+<div id="levelProgress">—</div>
+<div id="xpText">XP: —</div>
+</div>
+<div class="progress-track"><div id="xpBar" class="progress-fill"></div></div>
+<div class="progress-footer">
+<span>Next level</span>
+<span id="nextLevelName">—</span>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">📋 Today</div>
+<div class="status-grid">
+<div class="status-box">
+<div class="big">🎬</div>
+<div class="val" id="adsRemaining">—</div>
+<div class="lbl">Ads remaining</div>
+</div>
+<div class="status-box">
+<div class="big">📅</div>
+<div class="val" id="checkinStatus">—</div>
+<div class="lbl">Daily check-in</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">⚡ Quick Actions</div>
+<div class="tiles">
+<div class="tile tap" onclick="watchAd()"><div class="tile-ic g-orange">🎬</div><div class="tile-t">Watch Ads</div></div>
+<div class="tile tap" onclick="dailyCheckin()"><div class="tile-ic g-blue">📅</div><div class="tile-t">Check In</div></div>
+<div class="tile tap" onclick="showPage('marketplacePage')"><div class="tile-ic g-purple">🎁</div><div class="tile-t">Rewards</div></div>
+<div class="tile tap" onclick="goToReferrals()"><div class="tile-ic g-green">👥</div><div class="tile-t">Invite</div></div>
+</div>
+</div>
+
+<div class="card" id="featuredCard" style="display:none;">
+<div class="card-title">🔥 Featured Rewards</div>
+<div id="featuredRewards"></div>
+</div>
+
+<div class="card">
+<div class="card-title">📜 Recent Activity</div>
+<div id="history"><div class="skeleton"></div><div class="skeleton"></div></div>
+</div>
+
+<div class="card">
+<div class="card-title">📣 Advertise With Us</div>
+<p id="contactMessage" style="margin-bottom:14px;color:var(--muted);">Need promotion? Contact us today.</p>
+
+<div class="contact-row wa tap" id="contactRow_whatsapp" onclick="openContact('whatsapp')">
+<div class="contact-ic">💬</div>
+<div class="contact-info"><div class="contact-t">WhatsApp</div><div class="contact-s" id="contactWhatsapp">—</div></div>
+<div class="contact-go">›</div>
+</div>
+
+<div class="contact-row tg tap" id="contactRow_telegram" onclick="openContact('telegram')">
+<div class="contact-ic">✈️</div>
+<div class="contact-info"><div class="contact-t">Telegram</div><div class="contact-s" id="contactTelegram">—</div></div>
+<div class="contact-go">›</div>
+</div>
+
+<div class="contact-row em tap" id="contactRow_email" onclick="openContact('email')">
+<div class="contact-ic">✉️</div>
+<div class="contact-info"><div class="contact-t">Email</div><div class="contact-s" id="contactEmail">—</div></div>
+<div class="contact-go">›</div>
+</div>
+</div>
+
+</div>
+
+<!-- EARN PAGE -->
+<div id="earnPage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">💰</div>
+<div class="brand">
+<div class="brand-title">Earn</div>
+<div class="brand-subtitle">COMPLETE TASKS • EARN REWARDS</div>
+</div>
+<div class="top-icon">⚡</div>
+</div>
+
+<div class="card">
+<div class="card-title">Today's Progress</div>
+<div class="status-grid">
+<div class="status-box">
+<div class="big">🪙</div>
+<div class="val" id="coinsToday">—</div>
+<div class="lbl">Coins today</div>
+</div>
+<div class="status-box">
+<div class="big">⭐</div>
+<div class="val" id="xpToday">—</div>
+<div class="lbl">XP today</div>
+</div>
+</div>
+</div>
+
+<div class="earn-row tap" onclick="watchAd()">
+<div class="tile-ic g-orange">🎬</div>
+<div class="earn-info"><div class="earn-t">Watch Ads</div><div class="earn-s">Earn coins for every ad</div></div>
+<div class="earn-reward" id="adRewardText">—</div>
+</div>
+
+<div class="earn-row tap" onclick="dailyCheckin()">
+<div class="tile-ic g-blue">📅</div>
+<div class="earn-info"><div class="earn-t">Daily Check-In</div><div class="earn-s">Build your streak</div></div>
+<div class="earn-reward" id="xpRewardText">—</div>
+</div>
+
+<div class="earn-row" id="sponsoredSoon">
+<div class="tile-ic g-purple">📢</div>
+<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div>
+</div>
+
+<div class="card" id="sponsoredTaskBox" style="display:none;"></div>
+
+</div>
+
+<!-- MARKETPLACE -->
+<div id="marketplacePage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">🎁</div>
+<div class="brand">
+<div class="brand-title">Marketplace</div>
+<div class="brand-subtitle">REDEEM YOUR COINS</div>
+</div>
+<div class="top-icon">🛒</div>
+</div>
+
+<div id="marketplaceRewards">
+<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+</div>
+
+</div>
+
+<!-- DAILY HUB -->
+<div id="hubPage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">🔥</div>
+<div class="brand">
+<div class="brand-title">Daily Hub</div>
+<div class="brand-subtitle">COME BACK EVERY DAY</div>
+</div>
+<div class="top-icon">📅</div>
+</div>
+
+<div id="hubContent">
+<div class="skeleton"></div><div class="skeleton"></div>
+</div>
+
+</div>
+
+<!-- PROFILE -->
+<div id="profilePage" class="page">
+
+<div class="top-bar">
+<div class="top-icon">👤</div>
+<div class="brand">
+<div class="brand-title">Profile</div>
+<div class="brand-subtitle">MEMBER DASHBOARD</div>
+</div>
+<div class="top-icon">🏆</div>
+</div>
+
+<div class="hero-card">
+<div class="profile-head">
+<div class="avatar" id="avatar">?</div>
+<div>
+<div class="profile-name" id="profileName">Member</div>
+<div>
+<span class="badge" id="profileLevelNum">—</span><span class="badge" id="profileLevelName" style="display:none;"></span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="status-grid">
+<div class="status-box"><div class="big">🪙</div><div class="val" id="profileCoins">—</div><div class="lbl">Coins</div></div>
+<div class="status-box"><div class="big">⭐</div><div class="val" id="profileXP">—</div><div class="lbl">XP</div></div>
+<div class="status-box"><div class="big">👥</div><div class="val" id="profileReferrals">—</div><div class="lbl">Referrals</div></div>
+<div class="status-box"><div class="big">🔥</div><div class="val" id="profileStreak">—</div><div class="lbl">Streak</div></div>
+</div>
+
+<div style="height:16px;"></div>
+
+<div id="referralSection">
+
+<div class="card">
+<div class="card-title">🎁 Invite &amp; Earn</div>
+<div class="progress-track">
+<div id="refBar" style="width:0%;height:100%;background:linear-gradient(90deg,#ff7a00,#ffa133);border-radius:999px;transition:width .8s ease;"></div>
+</div>
+<div style="font-weight:700;margin-top:12px;">
+<span id="refCount">—</span> / <span id="refGoal">—</span> qualified referrals
+</div>
+<div style="color:var(--muted);margin-top:6px;font-size:14px;">
+<span id="refRewardText">Loading...</span>
+</div>
+<div class="code-box" id="referralCode" style="margin-top:14px;">…</div>
+<div class="btn-row">
+<div class="btn tap" onclick="copyReferralCode()">📋 Copy link</div>
+<div class="btn primary tap" onclick="shareReferral()">📤 Share</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">How referrals work</div>
+<p id="referralAdsRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p id="referralBonusRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p>✅ Then the referral counts as qualified</p>
+</div>
+
+</div>
+
+<div class="card">
+<div class="card-title">Account Status</div>
+<p>Member status: <strong id="memberStatus">—</strong></p>
+<div id="adminLink" style="display:none;margin-top:12px;">
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">Reward History</div>
+<div id="rewardHistory"><div class="skeleton"></div></div>
+</div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="navbar">
+<div class="nav-item tap nav-active" data-page="homePage" onclick="showPage('homePage')"><span class="ni">🏠</span>Home</div>
+<div class="nav-item tap" data-page="earnPage" onclick="showPage('earnPage')"><span class="ni">💰</span>Earn</div>
+<div class="nav-item tap" data-page="marketplacePage" onclick="showPage('marketplacePage')"><span class="ni">🎁</span>Market</div>
+<div class="nav-item tap" data-page="hubPage" onclick="showPage('hubPage')"><span class="ni">🔥</span>Hub</div>
+<div class="nav-item tap" data-page="profilePage" onclick="showPage('profilePage')"><span class="ni">👤</span>Profile</div>
+</div>
+
+<script>
+
+let coins = 0;
+let streak = 0;
+let referralLink = '';
+
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+applyTelegramTheme();
+
+const tgUser = tg?.initDataUnsafe?.user;
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  const el = byId(id);
+  if (el) el.innerText = text;
+}
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString();
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function startApp() {
+  if (!tgUser) {
+    showToast('Please open this app inside Telegram');
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+      showToast('Register error: ' + data.error);
+      return;
+    }
+  } catch (e) {
+    showToast('Network error: ' + e.message);
+    return;
+  }
+
+  loadProfile();
+  loadSettings();
+  loadMarket();
+  loadRedemptions();
+  loadReferrals();
+}
+
+window.addEventListener('load', () => {
+  fetch('/api/admin-settings')
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        byId('adminLink').style.display = 'block';
+      }
+    })
+    .catch(() => {});
+});
+
+/* ---------- Popup ads ---------- */
+
+const AD_PAGES = ['earnPage', 'marketplacePage', 'hubPage', 'profilePage'];
+const adSettings = { enabled: false, gapMin: 3, maxPerSession: 4, firstDelaySec: 45 };
+const adSessionStart = Date.now();
+let adLastAt = 0;
+let adCount = 0;
+
+const adsgramCfg = {
+  provider: 'monetag',
+  interBlock: '',
+  taskEnabled: false,
+  taskBlock: ''
+};
+let adsgramInter = null;
+let adAltToggle = false;
+let adsgramTaskReady = false;
+
+async function loadAdSettings() {
+  try {
+    const r = await fetch('/api/settings');
+    const d = await r.json();
+    if (d.success && d.settings) {
+      const s = d.settings;
+      adSettings.enabled = String(s.popup_ads_enabled).trim() === 'true';
+      adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
+      adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
+      adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
+
+      adsgramCfg.provider = String(s.popup_provider || 'monetag').trim();
+      adsgramCfg.interBlock = String(s.adsgram_interstitial_block || '').trim();
+      adsgramCfg.taskEnabled = String(s.adsgram_task_enabled).trim() === 'true';
+      adsgramCfg.taskBlock = String(s.adsgram_task_block || '').trim();
+    }
+  } catch (e) {}
+  initAdsgramTask();
+}
+
+function initAdsgramTask() {
+  const box = byId('sponsoredTaskBox');
+  const soon = byId('sponsoredSoon');
+  if (!box || adsgramTaskReady) return;
+  if (!adsgramCfg.taskEnabled) return;
+  if (adsgramCfg.taskBlock.indexOf('task-') !== 0) return;
+
+  const el = document.createElement('adsgram-task');
+  el.setAttribute('data-block-id', adsgramCfg.taskBlock);
+  el.setAttribute('data-debug', 'false');
+  el.addEventListener('reward', claimAdsgramTask);
+
+  box.innerHTML = '';
+  box.appendChild(el);
+  box.style.display = 'block';
+  if (soon) soon.style.display = 'none';
+  adsgramTaskReady = true;
+}
+
+async function claimAdsgramTask() {
+  try {
+    const response = await fetch('/api/adsgram-task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Task reward: +' + result.reward + ' ' + result.type);
+    } else {
+      showToast(result.error || 'Could not credit task');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+function adDebug(msg) {
+  const link = byId('adminLink');
+  if (link && link.style.display === 'block') showToast(msg);
+}
+
+function fireMonetagInterstitial() {
+  try {
+    if (typeof show_12464354 !== 'function') {
+      adDebug('Ad SDK not loaded');
+      return;
+    }
+
+    const p = show_12464354({
+      type: 'inApp',
+      inAppSettings: {
+        frequency: 1,
+        capping: adSettings.gapMin / 60,
+        interval: 30,
+        timeout: 3,
+        everyPage: false
+      }
+    });
+
+    if (p && typeof p.catch === 'function') {
+      p.catch(e => adDebug('Ad error: ' + (e && e.message ? e.message : 'failed')));
+    }
+  } catch (e) {
+    adDebug('Ad error: ' + e.message);
+  }
+}
+
+function fireAdsgramInterstitial() {
+  try {
+    if (!window.Adsgram) return false;
+    if (adsgramCfg.interBlock.indexOf('int-') !== 0) return false;
+
+    if (!adsgramInter) {
+      adsgramInter = window.Adsgram.init({ blockId: adsgramCfg.interBlock });
+    }
+
+    adsgramInter.show().catch(() => fireMonetagInterstitial());
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function fireInterstitial() {
+  let provider = adsgramCfg.provider;
+
+  if (provider === 'alternate') {
+    adAltToggle = !adAltToggle;
+    provider = adAltToggle ? 'adsgram' : 'monetag';
+  }
+
+  if (provider === 'adsgram' && fireAdsgramInterstitial()) return;
+  fireMonetagInterstitial();
+}
+
+function maybeShowPopupAd(pageId) {
+  if (!adSettings.enabled) return;
+  if (AD_PAGES.indexOf(pageId) === -1) return;
+  if (adCount >= adSettings.maxPerSession) return;
+
+  const now = Date.now();
+  if (now - adSessionStart < adSettings.firstDelaySec * 1000) return;
+  if (adLastAt && now - adLastAt < adSettings.gapMin * 60000) return;
+
+  adLastAt = now;
+  adCount++;
+  fireInterstitial();
+}
+
+window.addEventListener('load', loadAdSettings);
+window.addEventListener('load', startApp);
+
+/* ---------- Profile ---------- */
+
+async function loadProfile() {
+  try {
+    const response = await fetch('/api/profile');
+    const result = await response.json();
+
+    if (!result.success || !result.data || result.data.length === 0) return;
+
+    const user = result.data[0];
+    const stats = result.stats || null;
+    const lvl = result.level || null;
+
+    const xp = user.xp_balance || 0;
+    coins = user.coin_balance || 0;
+    streak = user.streak || 0;
+
+    const levelNumber = lvl ? lvl.number : (user.current_level || 1);
+    const rawName = lvl && lvl.name ? String(lvl.name) : '';
+    const levelName =
+      rawName && rawName.toLowerCase() !== ('level ' + levelNumber) ? rawName : '';
+    const streakText = streak + (streak === 1 ? ' Day' : ' Days');
+    const status = String(user.status || 'active');
+    const displayName = String(user.first_name || user.username || 'Member');
+
+    setText('profileName', displayName);
+    setText('heroHello', 'Hi, ' + displayName + ' 👋');
+    setText('avatar', displayName.trim().charAt(0).toUpperCase() || '?');
+    animateNumber('balance', coins);
+    setText('profileCoins', fmt(coins));
+    setText('profileXP', fmt(xp));
+    setText('referralCode', user.referral_code || 'No Code');
+
+    setText('level', 'Level ' + levelNumber);
+    setText('levelName', levelName || 'Keep earning XP');
+    setText('levelProgress', 'Level ' + levelNumber);
+    setText('profileLevelNum', 'Level ' + levelNumber);
+    setText('profileLevelName', levelName);
+    const pln = byId('profileLevelName');
+    if (pln) pln.style.display = levelName ? 'inline-block' : 'none';
+
+    setText('streak', streakText);
+    setText('profileStreak', streakText);
+    setText('memberStatus', status.charAt(0).toUpperCase() + status.slice(1));
+
+    const bar = byId('xpBar');
+
+    if (lvl && lvl.next_xp !== null && lvl.next_xp > lvl.floor_xp) {
+      const pct = ((xp - lvl.floor_xp) / (lvl.next_xp - lvl.floor_xp)) * 100;
+      setText('xpText', 'XP: ' + fmt(xp) + ' / ' + fmt(lvl.next_xp));
+      setText('nextLevelName', lvl.next_name || ('Level ' + lvl.next_number));
+      bar.style.width = Math.max(0, Math.min(pct, 100)) + '%';
+    } else if (lvl) {
+      setText('xpText', 'XP: ' + fmt(xp));
+      setText('nextLevelName', 'Max level');
+      bar.style.width = '100%';
+    } else {
+      setText('xpText', 'XP: ' + fmt(xp));
+      setText('nextLevelName', '—');
+      bar.style.width = '0%';
+    }
+
+    if (stats) {
+      const left = Math.max(stats.ad_limit - stats.ads_today, 0);
+      setText('adsRemaining', left.toLocaleString() + ' / ' + Number(stats.ad_limit).toLocaleString());
+      setText('checkinStatus', stats.checked_in_today ? 'Done today ✅' : 'Available');
+      setText('coinsToday', '+' + fmt(stats.coins_today));
+      setText('xpToday', '+' + fmt(stats.xp_today));
+    }
+
+    renderRecent(result.recent || []);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function renderRecent(items) {
+  const box = byId('history');
+  if (!box) return;
+
+  if (!items.length) {
+    box.innerHTML = '<div class="empty">No activity yet. Watch an ad or check in to get started.</div>';
+    return;
+  }
+
+  box.innerHTML = items.map(item => `
+    <div class="hist-row">
+      <div class="hist-main">
+        <div class="hist-name">${item.unit === 'xp' ? '⭐' : '🪙'} ${esc(item.name)}</div>
+      </div>
+      <div class="hist-amt">+${fmt(item.amount)} ${item.unit === 'xp' ? 'XP' : 'Coins'}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------- Settings ---------- */
+
+async function loadSettings() {
+  try {
+    const response = await fetch('/api/settings');
+    const result = await response.json();
+
+    if (!result.success || !result.settings) return;
+
+    const s = result.settings;
+
+    setText('contactMessage', s.contact_message || 'Need promotion? Contact us today.');
+
+    contactCfg.whatsapp = String(s.contact_whatsapp || '').trim();
+    contactCfg.telegram = String(s.contact_telegram || '').trim();
+    contactCfg.email = String(s.contact_email || '').trim();
+
+    ['whatsapp', 'telegram', 'email'].forEach(k => {
+      const row = byId('contactRow_' + k);
+      if (row) row.style.display = contactCfg[k] ? 'flex' : 'none';
+    });
+
+    setText('contactWhatsapp', contactCfg.whatsapp);
+    setText('contactTelegram', contactCfg.telegram);
+    setText('contactEmail', contactCfg.email);
+
+    setText(
+      'referralAdsRule',
+      s.referral_activation_ads
+        ? '✅ Your friend watches ' + s.referral_activation_ads + ' ads'
+        : '✅ Your friend watches ads'
+    );
+
+    setText(
+      'referralBonusRule',
+      s.referral_bonus
+        ? '✅ You earn ' + fmt(s.referral_bonus) + ' bonus coins'
+        : '✅ You earn bonus coins'
+    );
+
+    setText('adRewardText', s.ad_reward_coins ? '+' + s.ad_reward_coins + ' Coins' : '—');
+    setText('xpRewardText', s.xp_per_checkin ? '+' + s.xp_per_checkin + ' XP' : '—');
+  } catch (error) {
+    console.error('Settings Error:', error);
+  }
+}
+
+/* ---------- Navigation ---------- */
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+  byId(page).classList.add('active-page');
+
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('nav-active', n.getAttribute('data-page') === page);
+  });
+
+  if (page === 'hubPage') loadHub();
+  maybeShowPopupAd(page);
+}
+
+/* ---------- Earning ---------- */
+
+async function watchAd() {
+  if (typeof show_12464354 !== 'function') {
+    showToast('Ad network did not load');
+    return;
+  }
+
+  showToast('Loading ad...');
+
+  try {
+    await show_12464354();
+    adLastAt = Date.now();
+  } catch (error) {
+    showToast('Ad error: ' + (error?.message || 'not completed'));
+    return;
+  }
+
+  showToast('Ad finished, crediting...');
+
+  try {
+    const response = await fetch('/api/watch-ad', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ You earned ' + result.reward + ' coins');
+    } else {
+      showToast(result.error || 'Could not credit reward');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+async function dailyCheckin() {
+  try {
+    const response = await fetch('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      loadProfile();
+      showToast('✅ Daily Check-In Complete!');
+    } else {
+      showToast(result.error || 'Check-in failed');
+    }
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+/* ---------- Rewards ---------- */
+
+const KIND_ICONS = { airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const KIND_STYLE = { airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
+const KIND_SUB = {
+  airtime: 'Top up your phone',
+  data: 'Browse data bundles',
+  cash: 'Paid into your bank account',
+  physical: 'Delivered to your address',
+  fixed: 'Tap to redeem'
+};
+const INPUT_STYLE =
+  'width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;';
+
+let marketData = { items: [], plans: [], networks: [] };
+let currentItem = null;
+let currentQuote = null;
+let redeemBusy = false;
+
+function renderFeatured(items) {
+  const card = byId('featuredCard');
+  const box = byId('featuredRewards');
+  if (!card || !box) return;
+
+  const list = (items || []).slice(0, 2);
+
+  if (!list.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  box.innerHTML = list.map(i => `
+    <div class="reward-card tap" onclick="showPage('marketplacePage')">
+      <div class="reward-ic ${KIND_STYLE[i.kind] || 'g-purple'}">${KIND_ICONS[i.kind] || '🎁'}</div>
+      <div class="reward-info">
+        <div class="reward-name">${esc(i.name)}</div>
+        <div class="reward-sub">${esc(KIND_SUB[i.kind] || 'Tap to redeem')}</div>
+      </div>
+      <div class="reward-go">›</div>
+    </div>
+  `).join('');
+
+  card.style.display = 'block';
+}
+
+async function loadMarket() {
+  try {
+    const response = await fetch('/api/market');
+    const result = await response.json();
+
+    if (!result.success) return;
+
+    marketData = {
+      items: result.items || [],
+      plans: result.plans || [],
+      networks: result.networks || []
+    };
+
+    renderFeatured(marketData.items);
+    renderMarket();
+  } catch (error) {
+    console.error('Market Error:', error);
+  }
+}
+
+function renderMarket() {
+  const container = byId('marketplaceRewards');
+
+  if (!marketData.items.length) {
+    container.innerHTML = '<div class="empty">No rewards available yet. Check back soon.</div>';
+    return;
+  }
+
+  container.innerHTML = marketData.items.map(item => `
+    <div class="reward-card tap" onclick="openRedeem(${Number(item.id)})">
+      <div class="reward-ic ${KIND_STYLE[item.kind] || 'g-purple'}">${KIND_ICONS[item.kind] || '🎁'}</div>
+      <div class="reward-info">
+        <div class="reward-name">${esc(item.name)}</div>
+        <div class="reward-sub">${esc(KIND_SUB[item.kind] || 'Tap to redeem')}</div>
+      </div>
+      <div class="reward-go">Redeem ›</div>
+    </div>
+  `).join('');
+}
+
+function fieldBlock(id, label, inner) {
+  return '<div style="margin-bottom:12px;">' +
+    '<label for="' + id + '" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">' +
+    esc(label) + '</label>' + inner + '</div>';
+}
+
+function inputBox(id, type, placeholder) {
+  return '<input id="' + id + '" type="' + type + '" placeholder="' + esc(placeholder || '') +
+    '" style="' + INPUT_STYLE + '" oninput="resetQuote()"' +
+    (type === 'number' || type === 'tel' ? ' inputmode="numeric"' : '') + '>';
+}
+
+function networkSelect(onchange) {
+  return fieldBlock(
+    'rf_network',
+    'Network',
+    '<select id="rf_network" style="' + INPUT_STYLE + '" onchange="' + onchange + '">' +
+    '<option value="">Select network</option>' +
+    marketData.networks.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') +
+    '</select>'
+  );
+}
+
+function buildFields(item) {
+  const k = item.kind;
+
+  if (k === 'airtime') {
+    return networkSelect('resetQuote()') +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_amount',
+        'Amount (₦)',
+        inputBox('rf_amount', 'number', '₦' + item.min + ' – ₦' + item.max)
+      );
+  }
+
+  if (k === 'data') {
+    return networkSelect('refreshPlans()') +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_plan',
+        'Data plan',
+        '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select a network first</option></select>'
+      );
+  }
+
+  if (k === 'cash') {
+    return fieldBlock(
+        'rf_amount',
+        'Amount (₦)',
+        inputBox('rf_amount', 'number', '₦' + item.min + ' – ₦' + item.max)
+      ) +
+      fieldBlock('rf_bank', 'Bank name', inputBox('rf_bank', 'text', 'e.g. Access Bank')) +
+      fieldBlock('rf_acc', 'Account number', inputBox('rf_acc', 'tel', '10 digits')) +
+      fieldBlock('rf_accname', 'Account name', inputBox('rf_accname', 'text', 'Name on the account'));
+  }
+
+  if (k === 'physical') {
+    return fieldBlock('rf_name', 'Full name', inputBox('rf_name', 'text', 'Your full name')) +
+      fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_address',
+        'Delivery address',
+        '<textarea id="rf_address" rows="3" style="' + INPUT_STYLE +
+        '" oninput="resetQuote()" placeholder="House number, street, city, state"></textarea>'
+      );
+  }
+
+  return '<div style="color:#6b7280;margin-bottom:12px;">Tap "See cost" to continue.</div>';
+}
+
+function refreshPlans() {
+  const sel = byId('rf_plan');
+  const netEl = byId('rf_network');
+  if (!sel || !netEl) return;
+
+  const net = netEl.value;
+  const plans = marketData.plans.filter(p => p.network === net);
+
+  let first = 'Select a network first';
+  if (net) first = plans.length ? 'Select a plan' : 'No plans for this network';
+
+  sel.innerHTML =
+    '<option value="">' + esc(first) + '</option>' +
+    plans.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name) + '</option>').join('');
+
+  resetQuote();
+}
+
+function openRedeem(id) {
+  const item = marketData.items.find(i => Number(i.id) === Number(id));
+  if (!item) return;
+
+  currentItem = item;
+  currentQuote = null;
+
+  byId('redeemTitle').innerText = item.name;
+  byId('redeemFields').innerHTML = buildFields(item);
+  byId('quoteLine').innerText = '';
+  byId('quoteLine').style.color = '#1f2937';
+  byId('confirmBtn').style.display = 'none';
+  byId('quoteBtn').style.display = 'block';
+  byId('redeemModal').style.display = 'flex';
+}
+
+function closeRedeem() {
+  byId('redeemModal').style.display = 'none';
+  currentItem = null;
+  currentQuote = null;
+}
+
+function resetQuote() {
+  currentQuote = null;
+  const line = byId('quoteLine');
+  const confirm = byId('confirmBtn');
+  if (line) line.innerText = '';
+  if (confirm) confirm.style.display = 'none';
+}
+
+function collectPayload() {
+  const v = id => {
+    const el = byId(id);
+    return el ? String(el.value).trim() : '';
+  };
+
+  const p = { rewardId: currentItem.id };
+  const k = currentItem.kind;
+
+  if (k === 'airtime') {
+    p.network = v('rf_network');
+    p.phone = v('rf_phone');
+    p.amount = Number(v('rf_amount'));
+  }
+
+  if (k === 'data') {
+    p.network = v('rf_network');
+    p.phone = v('rf_phone');
+    p.planId = Number(v('rf_plan'));
+  }
+
+  if (k === 'cash') {
+    p.amount = Number(v('rf_amount'));
+    p.details = {
+      bank: v('rf_bank'),
+      account_number: v('rf_acc'),
+      account_name: v('rf_accname')
+    };
+  }
+
+  if (k === 'physical') {
+    p.details = {
+      full_name: v('rf_name'),
+      phone: v('rf_phone'),
+      address: v('rf_address')
+    };
+  }
+
+  return p;
+}
+
+function showQuoteMessage(text, isError) {
+  const line = byId('quoteLine');
+  line.innerText = text;
+  line.style.color = isError ? '#b91c1c' : '#1f2937';
+}
+
+async function getQuote() {
+  if (!currentItem || redeemBusy) return;
+  redeemBusy = true;
+
+  try {
+    const response = await fetch('/api/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(collectPayload())
+    });
+
+    const d = await response.json();
+
+    if (!d.success) {
+      currentQuote = null;
+      byId('confirmBtn').style.display = 'none';
+      showQuoteMessage(d.error || 'Could not get the cost', true);
+      return;
+    }
+
+    currentQuote = d;
+    const enough = d.balance >= d.coins;
+
+    let text =
+      d.label + '\n' +
+      'Cost: ' + fmt(d.coins) + ' coins\n' +
+      'Your balance: ' + fmt(d.balance) + ' coins';
+
+    if (!enough) text += '\nYou need ' + fmt(d.coins - d.balance) + ' more coins';
+
+    showQuoteMessage(text, !enough);
+    byId('confirmBtn').style.display = enough ? 'block' : 'none';
+  } catch (e) {
+    showQuoteMessage(e.message, true);
+  } finally {
+    redeemBusy = false;
+  }
+}
+
+async function confirmRedeem() {
+  if (!currentItem || !currentQuote || redeemBusy) return;
+  redeemBusy = true;
+
+  try {
+    const payload = collectPayload();
+    payload.expected_coins = currentQuote.coins;
+
+    const response = await fetch('/api/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const d = await response.json();
+
+    if (!d.success) {
+      showQuoteMessage(d.error || 'Redemption failed', true);
+      byId('confirmBtn').style.display = 'none';
+      currentQuote = null;
+      return;
+    }
+
+    showToast(d.message || '✅ Redemption submitted');
+    closeRedeem();
+    loadProfile();
+    loadRedemptions();
+  } catch (e) {
+    showQuoteMessage(e.message, true);
+  } finally {
+    redeemBusy = false;
+  }
+}
+
+function statusLabel(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'pending' || s === 'processing') return 'Processing';
+  if (s === 'completed' || s === 'delivered' || s === 'success') return 'Completed';
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—';
+}
+
+function statusChip(status) {
+  const s = String(status || '').toLowerCase();
+  let bg = '#fff3df';
+  let fg = '#b45309';
+
+  if (s === 'completed' || s === 'delivered' || s === 'success') {
+    bg = '#dcfce7';
+    fg = '#15803d';
+  } else if (s === 'rejected' || s === 'failed' || s === 'refunded' || s === 'cancelled') {
+    bg = '#fee2e2';
+    fg = '#b91c1c';
+  }
+
+  return '<span class="pill" style="background:' + bg + ';color:' + fg + ';">' +
+    esc(statusLabel(status)) + '</span>';
+}
+
+async function loadRedemptions() {
+  try {
+    const response = await fetch('/api/redemptions');
+    const result = await response.json();
+
+    if (!result.success || !result.redemptions) return;
+
+    const container = byId('rewardHistory');
+
+    if (!result.redemptions.length) {
+      container.innerHTML = '<div class="empty">No redemptions yet.</div>';
+      return;
+    }
+
+    container.innerHTML = result.redemptions.map(r => `
+      <div class="hist-row">
+        <div class="hist-main">
+          <div class="hist-name">🎁 ${esc(r.reward_name)}</div>
+          <div class="hist-sub">🪙 ${fmt(r.coins_spent)} coins</div>
+        </div>
+        ${statusChip(r.status)}
+      </div>
+    `).join('');
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+/* ---------- Referrals ---------- */
+
+async function loadReferrals() {
+  try {
+    const response = await fetch('/api/referrals');
+    const r = await response.json();
+    if (!r.success) return;
+
+    referralLink = r.link || '';
+
+    setText('refCount', r.qualified);
+    setText('refGoal', r.goal);
+    setText('profileReferrals', fmt(r.total));
+    setText(
+      'refRewardText',
+      fmt(r.bonus) + ' coins + ' + r.xp +
+      ' XP per qualified referral (' + r.total + ' invited)'
+    );
+
+    const bar = byId('refBar');
+    if (bar) {
+      bar.style.width = Math.min((r.qualified / r.goal) * 100, 100) + '%';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function copyReferralCode() {
+  if (!referralLink || referralLink.includes('YOUR_BOT')) {
+    showToast('Referral link is not set up yet');
+    return;
+  }
+
+  navigator.clipboard.writeText(referralLink)
+    .then(() => showToast('✅ Referral link copied'))
+    .catch(() => showToast(referralLink));
+}
+
+
+/* ---------- Contact, share, polish helpers ---------- */
+
+function goToReferrals() {
+  showPage('profilePage');
+  setTimeout(() => {
+    const el = byId('referralSection');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
+}
+
+const contactCfg = { whatsapp: '', telegram: '', email: '' };
+const shownNumbers = {};
+
+function applyTelegramTheme() {
+  try {
+    tg?.setHeaderColor?.('#111827');
+    tg?.setBackgroundColor?.('#f8f6f1');
+    tg?.setBottomBarColor?.('#111827');
+  } catch (e) {}
+}
+
+function animateNumber(id, target) {
+  const el = byId(id);
+  if (!el) return;
+
+  const from = shownNumbers[id] || 0;
+  shownNumbers[id] = target;
+
+  const reduce =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduce || from === target) {
+    el.innerText = fmt(target);
+    return;
+  }
+
+  const start = performance.now();
+  const duration = 600;
+
+  function step(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.innerText = fmt(Math.round(from + (target - from) * eased));
+    if (t < 1) requestAnimationFrame(step);
+  }
+
+  requestAnimationFrame(step);
+}
+
+function copyText(text) {
+  try {
+    navigator.clipboard.writeText(text);
+  } catch (e) {}
+}
+
+function openExternal(url) {
+  try {
+    if (url.indexOf('https://t.me/') === 0 && tg?.openTelegramLink) {
+      tg.openTelegramLink(url);
+      return;
+    }
+    if (tg?.openLink) {
+      tg.openLink(url);
+      return;
+    }
+    window.open(url, '_blank');
+  } catch (e) {
+    showToast('Could not open the link');
+  }
+}
+
+function openContact(kind) {
+  const raw = String(contactCfg[kind] || '').trim();
+  if (!raw) return;
+
+  if (kind === 'whatsapp') {
+    let digits = raw.replace(/[^\d]/g, '');
+    if (digits.length === 11 && digits.charAt(0) === '0') digits = '234' + digits.slice(1);
+    if (digits.length < 8) {
+      showToast('WhatsApp number is not set up yet');
+      return;
+    }
+    openExternal('https://wa.me/' + digits);
+    return;
+  }
+
+  if (kind === 'telegram') {
+    let url = raw;
+    if (!/^https?:\/\//i.test(url)) {
+      const handle = raw.replace(/^@/, '').replace(/^(https?:\/\/)?t\.me\//i, '');
+      url = 'https://t.me/' + handle;
+    }
+    openExternal(url);
+    return;
+  }
+
+  if (kind === 'email') {
+    copyText(raw);
+    try {
+      window.open('mailto:' + raw, '_blank');
+    } catch (e) {}
+    showToast('Email address copied: ' + raw);
+  }
+}
+
+function shareReferral() {
+  if (!referralLink || referralLink.includes('YOUR_BOT')) {
+    showToast('Referral link is not set up yet');
+    return;
+  }
+
+  const text = 'Join me on Infinity Rewards and start earning coins!';
+  const url =
+    'https://t.me/share/url?url=' + encodeURIComponent(referralLink) +
+    '&text=' + encodeURIComponent(text);
+
+  if (tg?.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
+}
+
+
+/* ---------- Daily Hub ---------- */
+
+let hubState = null;
+let hubPosts = [];
+let hubBusy = false;
+
+async function hubCall(route, payload) {
+  const options = payload === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  };
+  const response = await fetch('/api/app?route=' + route, options);
+  return response.json();
+}
+
+function setHubMessage(text) {
+  const box = byId('hubContent');
+  if (box) box.innerHTML = '<div class="empty">' + esc(text) + '</div>';
+}
+
+async function loadHub() {
+  try {
+    const d = await hubCall('hub-feed');
+
+    if (!d.success) {
+      setHubMessage(d.error || 'Could not load the hub');
+      return;
+    }
+
+    hubState = d;
+    hubPosts = d.posts || [];
+    renderHub();
+  } catch (e) {
+    setHubMessage('Could not load the hub');
+  }
+}
+
+function hubCardHtml(p, i) {
+  const cls = p.status === 'won' ? ' won' : (p.status === 'lost' ? ' lost' : '');
+  const locked = p.status !== 'active';
+  const date = p.match_date
+    ? new Date(p.match_date + 'T00:00:00').toLocaleDateString(undefined, {
+        weekday: 'long', month: 'short', day: 'numeric'
+      })
+    : '';
+
+  const pill = (key, label, icon) => {
+    const n = (p.counts && p.counts[key]) || 0;
+    const on = p.my_reaction === key ? ' on' : '';
+    const click = locked ? '' : ` onclick="reactToPost(${i}, '${key}')"`;
+    return `<div class="react-pill${on}${locked ? ' locked' : ''}"${click}>${icon} ${label} (${fmt(n)})</div>`;
+  };
+
+  const meta = [];
+  if (p.odds) meta.push('Odds: ' + esc(p.odds));
+  if (p.details) meta.push(esc(p.details));
+
+  return `
+    <div class="card hub-card${cls}">
+      <div class="hub-head">
+        <div>
+          <div class="hub-title">⚽ BOOKING CODE</div>
+          <div class="hub-date">${esc(date)}</div>
+        </div>
+        ${p.bookmaker ? '<div class="hub-pill">' + esc(p.bookmaker) + '</div>' : ''}
+      </div>
+      <div class="hub-code">${esc(p.code)}</div>
+      <div class="hub-meta">${meta.join(' • ')}</div>
+      <div class="btn primary tap" style="margin-top:14px;" onclick="copyHubCode(${i})">📋 TAP TO COPY CODE</div>
+      <div class="react-row">
+        ${pill('following', 'Following', '👍')}
+        ${pill('cut', 'Cut', '❌')}
+        ${pill('won', 'Won', '🏆')}
+      </div>
+      ${p.status === 'won' ? '<div class="result won">✅ This slip won</div>' : ''}
+      ${p.status === 'lost' ? '<div class="result lost">❌ This slip did not win</div>' : ''}
+    </div>`;
+}
+
+function renderHub() {
+  const box = byId('hubContent');
+  const d = hubState;
+  if (!box || !d) return;
+
+  if (!d.enabled) {
+    box.innerHTML = '<div class="empty">The Daily Hub is taking a break. Check back soon.</div>';
+    return;
+  }
+
+  let html = '';
+
+  if (d.bonus > 0) {
+    html += `
+      <div class="card">
+        <div class="card-title">🎁 Daily bonus</div>
+        <div class="row-between">
+          <div style="color:var(--muted);font-size:14px;font-weight:500;">Open the hub every day and claim free coins.</div>
+          <div class="earn-reward">+${fmt(d.bonus)}</div>
+        </div>
+        ${d.claimed_today
+          ? '<div class="btn" style="margin-top:12px;opacity:.7;">Claimed ✅ Come back tomorrow</div>'
+          : '<div class="btn primary tap" style="margin-top:12px;" onclick="claimHubBonus()">Claim ' + fmt(d.bonus) + ' coins</div>'}
+      </div>`;
+  }
+
+  if (d.sports_enabled) {
+    if (!d.adult_confirmed) {
+      html += `
+        <div class="card">
+          <div class="card-title">🔞 18+ only</div>
+          <p style="color:var(--muted);margin-bottom:12px;">Booking codes are shared for entertainment only and never guarantee a win. Please confirm your age to continue.</p>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin-bottom:12px;">
+            <input type="checkbox" id="ageCheck" style="width:20px;height:20px;margin-top:2px;" onchange="byId('ageBtn').style.opacity = this.checked ? 1 : .5">
+            <span>I confirm that I am 18 years or older.</span>
+          </label>
+          <div id="ageBtn" class="btn primary tap" style="opacity:.5;" onclick="confirmAge18()">Continue</div>
+        </div>`;
+    } else if (!hubPosts.length) {
+      html += '<div class="card"><div class="card-title">⚽ Booking codes</div><div class="empty">No codes posted yet. Check back later today.</div></div>';
+    } else {
+      hubPosts.forEach((p, i) => { html += hubCardHtml(p, i); });
+    }
+  }
+
+  html += `
+    <div class="card">
+      <div class="card-title">💰 Need airtime or data?</div>
+      <p style="color:var(--muted);margin-bottom:12px;">Watch ads and earn coins to redeem for airtime, data and more.</p>
+      <div class="row-between">
+        <div>Your balance: <strong>${fmt(d.balance)} coins</strong></div>
+        <div class="btn primary tap" style="flex:none;padding:10px 18px;" onclick="watchAd()">Watch Ad</div>
+      </div>
+    </div>`;
+
+  if (d.sports_enabled && d.disclaimer) {
+    html += '<div class="notice">🔞 ' + esc(d.disclaimer) + '</div>';
+  }
+
+  box.innerHTML = html;
+}
+
+async function claimHubBonus() {
+  if (hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-claim', {});
+    if (!d.success) {
+      showToast(d.error || 'Could not claim');
+      loadHub();
+      return;
+    }
+    showToast('✅ +' + fmt(d.coins) + ' coins added');
+    loadProfile();
+    loadHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+async function confirmAge18() {
+  const check = byId('ageCheck');
+  if (!check || !check.checked) {
+    showToast('Please tick the box to confirm you are 18+');
+    return;
+  }
+  if (hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-ack18', {});
+    if (!d.success) {
+      showToast(d.error || 'Could not save');
+      return;
+    }
+    await loadHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+async function reactToPost(i, key) {
+  const p = hubPosts[i];
+  if (!p || hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-react', { postId: p.id, reaction: key });
+    if (!d.success) {
+      showToast(d.error || 'Could not save your reaction');
+      loadHub();
+      return;
+    }
+    hubPosts[i] = d.post;
+    renderHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+function copyHubCode(i) {
+  const p = hubPosts[i];
+  if (!p) return;
+  copyText(p.code);
+  showToast('✅ Code copied: ' + p.code);
+}
+
+/* ---------- Toast ---------- */
+
+let toastTimer = null;
+
+function showToast(message) {
+  const toast = byId('toast');
+
+  toast.innerText = message;
+  toast.style.display = 'block';
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.style.display = 'none';
+  }, 6000);
+}
+
+</script>
+
+<div id="redeemModal" onclick="if(event.target===this)closeRedeem()">
+<div class="sheet">
+<div class="grab"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+<div id="redeemTitle" style="font-size:20px;font-weight:800;">Redeem</div>
+<div onclick="closeRedeem()" style="font-size:22px;cursor:pointer;padding:4px 10px;color:#6b7280;">✕</div>
+</div>
+<div id="redeemFields"></div>
+<div id="quoteLine" style="white-space:pre-line;font-weight:600;margin:6px 0 14px;"></div>
+<div id="quoteBtn" class="btn tap" onclick="getQuote()">See cost</div>
+<div id="confirmBtn" class="btn primary tap" style="display:none;margin-top:10px;" onclick="confirmRedeem()">Confirm &amp; redeem</div>
+</div>
+</div>
+
+<div id="toast"></div>
+
+</body>
+</html>
