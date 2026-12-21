@@ -135,6 +135,24 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 .sheet input:focus,.sheet select:focus,.sheet textarea:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,122,0,.15)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hub-card{border:2px solid transparent}
+.hub-card.won{border-color:#16a34a;background:#f0fdf4}
+.hub-card.lost{border-color:#dc2626;background:#fef2f2}
+.hub-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hub-title{font-weight:800;font-size:15px;letter-spacing:.3px}
+.hub-date{font-size:13px;color:var(--muted);margin-top:2px}
+.hub-pill{background:#f3f4f6;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.hub-code{font-size:30px;font-weight:800;text-align:center;margin:16px 0 4px;letter-spacing:1px;word-break:break-all}
+.hub-meta{text-align:center;color:var(--muted);font-size:13px}
+.react-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.react-pill{border:1.5px solid #e5e7eb;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;background:#fff;cursor:pointer}
+.react-pill.on{border-color:var(--orange);background:#fff3df;color:var(--orange-dark)}
+.react-pill.locked{opacity:.75;cursor:default}
+.result{margin-top:12px;text-align:center;font-weight:800;border-radius:12px;padding:8px}
+.result.won{background:#dcfce7;color:#15803d}
+.result.lost{background:#fee2e2;color:#b91c1c}
+.notice{background:#fff8e6;border:1px solid #ffe2a8;border-radius:16px;padding:12px 14px;font-size:13px;color:#7a5a00;margin-bottom:16px}
 </style>
 
 </head>
@@ -216,7 +234,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="tile tap" onclick="watchAd()"><div class="tile-ic g-orange">🎬</div><div class="tile-t">Watch Ads</div></div>
 <div class="tile tap" onclick="dailyCheckin()"><div class="tile-ic g-blue">📅</div><div class="tile-t">Check In</div></div>
 <div class="tile tap" onclick="showPage('marketplacePage')"><div class="tile-ic g-purple">🎁</div><div class="tile-t">Rewards</div></div>
-<div class="tile tap" onclick="showPage('referralsPage')"><div class="tile-ic g-green">👥</div><div class="tile-t">Referrals</div></div>
+<div class="tile tap" onclick="goToReferrals()"><div class="tile-ic g-green">👥</div><div class="tile-t">Invite</div></div>
 </div>
 </div>
 
@@ -322,45 +340,20 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 
 </div>
 
-<!-- REFERRALS -->
-<div id="referralsPage" class="page">
+<!-- DAILY HUB -->
+<div id="hubPage" class="page">
 
 <div class="top-bar">
-<div class="top-icon">👥</div>
+<div class="top-icon">🔥</div>
 <div class="brand">
-<div class="brand-title">Invite &amp; Earn</div>
-<div class="brand-subtitle">GROW YOUR NETWORK</div>
+<div class="brand-title">Daily Hub</div>
+<div class="brand-subtitle">COME BACK EVERY DAY</div>
 </div>
-<div class="top-icon">🎁</div>
-</div>
-
-<div class="card">
-<div class="card-title">Referral Progress</div>
-<div class="progress-track">
-<div style="width:0%;height:100%;background:linear-gradient(90deg,#ff7a00,#ffa133);border-radius:999px;transition:width .8s ease;"></div>
-</div>
-<div style="font-weight:700;margin-top:12px;">
-<span id="refCount">—</span> / <span id="refGoal">—</span> qualified referrals
-</div>
-<div style="color:var(--muted);margin-top:6px;font-size:14px;">
-<span id="refRewardText">Loading...</span>
-</div>
+<div class="top-icon">📅</div>
 </div>
 
-<div class="card">
-<div class="card-title">Your Referral Code</div>
-<div class="code-box" id="referralCode">…</div>
-<div class="btn-row">
-<div class="btn tap" onclick="copyReferralCode()">📋 Copy link</div>
-<div class="btn primary tap" onclick="shareReferral()">📤 Share</div>
-</div>
-</div>
-
-<div class="card">
-<div class="card-title">How it works</div>
-<p id="referralAdsRule" style="margin-bottom:8px;">✅ Loading...</p>
-<p id="referralBonusRule" style="margin-bottom:8px;">✅ Loading...</p>
-<p>✅ Then the referral counts as qualified</p>
+<div id="hubContent">
+<div class="skeleton"></div><div class="skeleton"></div>
 </div>
 
 </div>
@@ -398,11 +391,40 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 
 <div style="height:16px;"></div>
 
+<div id="referralSection">
+
+<div class="card">
+<div class="card-title">🎁 Invite &amp; Earn</div>
+<div class="progress-track">
+<div id="refBar" style="width:0%;height:100%;background:linear-gradient(90deg,#ff7a00,#ffa133);border-radius:999px;transition:width .8s ease;"></div>
+</div>
+<div style="font-weight:700;margin-top:12px;">
+<span id="refCount">—</span> / <span id="refGoal">—</span> qualified referrals
+</div>
+<div style="color:var(--muted);margin-top:6px;font-size:14px;">
+<span id="refRewardText">Loading...</span>
+</div>
+<div class="code-box" id="referralCode" style="margin-top:14px;">…</div>
+<div class="btn-row">
+<div class="btn tap" onclick="copyReferralCode()">📋 Copy link</div>
+<div class="btn primary tap" onclick="shareReferral()">📤 Share</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">How referrals work</div>
+<p id="referralAdsRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p id="referralBonusRule" style="margin-bottom:8px;">✅ Loading...</p>
+<p>✅ Then the referral counts as qualified</p>
+</div>
+
+</div>
+
 <div class="card">
 <div class="card-title">Account Status</div>
 <p>Member status: <strong id="memberStatus">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
-<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a>
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a>
 </div>
 </div>
 
@@ -418,7 +440,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="nav-item tap nav-active" data-page="homePage" onclick="showPage('homePage')"><span class="ni">🏠</span>Home</div>
 <div class="nav-item tap" data-page="earnPage" onclick="showPage('earnPage')"><span class="ni">💰</span>Earn</div>
 <div class="nav-item tap" data-page="marketplacePage" onclick="showPage('marketplacePage')"><span class="ni">🎁</span>Market</div>
-<div class="nav-item tap" data-page="referralsPage" onclick="showPage('referralsPage')"><span class="ni">👥</span>Refer</div>
+<div class="nav-item tap" data-page="hubPage" onclick="showPage('hubPage')"><span class="ni">🔥</span>Hub</div>
 <div class="nav-item tap" data-page="profilePage" onclick="showPage('profilePage')"><span class="ni">👤</span>Profile</div>
 </div>
 
@@ -501,7 +523,7 @@ window.addEventListener('load', () => {
 
 /* ---------- Popup ads ---------- */
 
-const AD_PAGES = ['earnPage', 'marketplacePage', 'referralsPage', 'profilePage'];
+const AD_PAGES = ['earnPage', 'marketplacePage', 'hubPage', 'profilePage'];
 const adSettings = { enabled: false, gapMin: 3, maxPerSession: 4, firstDelaySec: 45 };
 const adSessionStart = Date.now();
 let adLastAt = 0;
@@ -804,6 +826,7 @@ function showPage(page) {
     n.classList.toggle('nav-active', n.getAttribute('data-page') === page);
   });
 
+  if (page === 'hubPage') loadHub();
   maybeShowPopupAd(page);
 }
 
@@ -1264,7 +1287,7 @@ async function loadReferrals() {
       ' XP per qualified referral (' + r.total + ' invited)'
     );
 
-    const bar = document.querySelector('#referralsPage .progress-track > div');
+    const bar = byId('refBar');
     if (bar) {
       bar.style.width = Math.min((r.qualified / r.goal) * 100, 100) + '%';
     }
@@ -1286,6 +1309,14 @@ function copyReferralCode() {
 
 
 /* ---------- Contact, share, polish helpers ---------- */
+
+function goToReferrals() {
+  showPage('profilePage');
+  setTimeout(() => {
+    const el = byId('referralSection');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
+}
 
 const contactCfg = { whatsapp: '', telegram: '', email: '' };
 const shownNumbers = {};
@@ -1395,6 +1426,218 @@ function shareReferral() {
 
   if (tg?.openTelegramLink) tg.openTelegramLink(url);
   else window.open(url, '_blank');
+}
+
+
+/* ---------- Daily Hub ---------- */
+
+let hubState = null;
+let hubPosts = [];
+let hubBusy = false;
+
+async function hubCall(route, payload) {
+  const options = payload === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  };
+  const response = await fetch('/api/app?route=' + route, options);
+  return response.json();
+}
+
+function setHubMessage(text) {
+  const box = byId('hubContent');
+  if (box) box.innerHTML = '<div class="empty">' + esc(text) + '</div>';
+}
+
+async function loadHub() {
+  try {
+    const d = await hubCall('hub-feed');
+
+    if (!d.success) {
+      setHubMessage(d.error || 'Could not load the hub');
+      return;
+    }
+
+    hubState = d;
+    hubPosts = d.posts || [];
+    renderHub();
+  } catch (e) {
+    setHubMessage('Could not load the hub');
+  }
+}
+
+function hubCardHtml(p, i) {
+  const cls = p.status === 'won' ? ' won' : (p.status === 'lost' ? ' lost' : '');
+  const locked = p.status !== 'active';
+  const date = p.match_date
+    ? new Date(p.match_date + 'T00:00:00').toLocaleDateString(undefined, {
+        weekday: 'long', month: 'short', day: 'numeric'
+      })
+    : '';
+
+  const pill = (key, label, icon) => {
+    const n = (p.counts && p.counts[key]) || 0;
+    const on = p.my_reaction === key ? ' on' : '';
+    const click = locked ? '' : ` onclick="reactToPost(${i}, '${key}')"`;
+    return `<div class="react-pill${on}${locked ? ' locked' : ''}"${click}>${icon} ${label} (${fmt(n)})</div>`;
+  };
+
+  const meta = [];
+  if (p.odds) meta.push('Odds: ' + esc(p.odds));
+  if (p.details) meta.push(esc(p.details));
+
+  return `
+    <div class="card hub-card${cls}">
+      <div class="hub-head">
+        <div>
+          <div class="hub-title">⚽ BOOKING CODE</div>
+          <div class="hub-date">${esc(date)}</div>
+        </div>
+        ${p.bookmaker ? '<div class="hub-pill">' + esc(p.bookmaker) + '</div>' : ''}
+      </div>
+      <div class="hub-code">${esc(p.code)}</div>
+      <div class="hub-meta">${meta.join(' • ')}</div>
+      <div class="btn primary tap" style="margin-top:14px;" onclick="copyHubCode(${i})">📋 TAP TO COPY CODE</div>
+      <div class="react-row">
+        ${pill('following', 'Following', '👍')}
+        ${pill('cut', 'Cut', '❌')}
+        ${pill('won', 'Won', '🏆')}
+      </div>
+      ${p.status === 'won' ? '<div class="result won">✅ This slip won</div>' : ''}
+      ${p.status === 'lost' ? '<div class="result lost">❌ This slip did not win</div>' : ''}
+    </div>`;
+}
+
+function renderHub() {
+  const box = byId('hubContent');
+  const d = hubState;
+  if (!box || !d) return;
+
+  if (!d.enabled) {
+    box.innerHTML = '<div class="empty">The Daily Hub is taking a break. Check back soon.</div>';
+    return;
+  }
+
+  let html = '';
+
+  if (d.bonus > 0) {
+    html += `
+      <div class="card">
+        <div class="card-title">🎁 Daily bonus</div>
+        <div class="row-between">
+          <div style="color:var(--muted);font-size:14px;font-weight:500;">Open the hub every day and claim free coins.</div>
+          <div class="earn-reward">+${fmt(d.bonus)}</div>
+        </div>
+        ${d.claimed_today
+          ? '<div class="btn" style="margin-top:12px;opacity:.7;">Claimed ✅ Come back tomorrow</div>'
+          : '<div class="btn primary tap" style="margin-top:12px;" onclick="claimHubBonus()">Claim ' + fmt(d.bonus) + ' coins</div>'}
+      </div>`;
+  }
+
+  if (d.sports_enabled) {
+    if (!d.adult_confirmed) {
+      html += `
+        <div class="card">
+          <div class="card-title">🔞 18+ only</div>
+          <p style="color:var(--muted);margin-bottom:12px;">Booking codes are shared for entertainment only and never guarantee a win. Please confirm your age to continue.</p>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;margin-bottom:12px;">
+            <input type="checkbox" id="ageCheck" style="width:20px;height:20px;margin-top:2px;" onchange="byId('ageBtn').style.opacity = this.checked ? 1 : .5">
+            <span>I confirm that I am 18 years or older.</span>
+          </label>
+          <div id="ageBtn" class="btn primary tap" style="opacity:.5;" onclick="confirmAge18()">Continue</div>
+        </div>`;
+    } else if (!hubPosts.length) {
+      html += '<div class="card"><div class="card-title">⚽ Booking codes</div><div class="empty">No codes posted yet. Check back later today.</div></div>';
+    } else {
+      hubPosts.forEach((p, i) => { html += hubCardHtml(p, i); });
+    }
+  }
+
+  html += `
+    <div class="card">
+      <div class="card-title">💰 Need airtime or data?</div>
+      <p style="color:var(--muted);margin-bottom:12px;">Watch ads and earn coins to redeem for airtime, data and more.</p>
+      <div class="row-between">
+        <div>Your balance: <strong>${fmt(d.balance)} coins</strong></div>
+        <div class="btn primary tap" style="flex:none;padding:10px 18px;" onclick="watchAd()">Watch Ad</div>
+      </div>
+    </div>`;
+
+  if (d.sports_enabled && d.disclaimer) {
+    html += '<div class="notice">🔞 ' + esc(d.disclaimer) + '</div>';
+  }
+
+  box.innerHTML = html;
+}
+
+async function claimHubBonus() {
+  if (hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-claim', {});
+    if (!d.success) {
+      showToast(d.error || 'Could not claim');
+      loadHub();
+      return;
+    }
+    showToast('✅ +' + fmt(d.coins) + ' coins added');
+    loadProfile();
+    loadHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+async function confirmAge18() {
+  const check = byId('ageCheck');
+  if (!check || !check.checked) {
+    showToast('Please tick the box to confirm you are 18+');
+    return;
+  }
+  if (hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-ack18', {});
+    if (!d.success) {
+      showToast(d.error || 'Could not save');
+      return;
+    }
+    await loadHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+async function reactToPost(i, key) {
+  const p = hubPosts[i];
+  if (!p || hubBusy) return;
+  hubBusy = true;
+  try {
+    const d = await hubCall('hub-react', { postId: p.id, reaction: key });
+    if (!d.success) {
+      showToast(d.error || 'Could not save your reaction');
+      loadHub();
+      return;
+    }
+    hubPosts[i] = d.post;
+    renderHub();
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    hubBusy = false;
+  }
+}
+
+function copyHubCode(i) {
+  const p = hubPosts[i];
+  if (!p) return;
+  copyText(p.code);
+  showToast('✅ Code copied: ' + p.code);
 }
 
 /* ---------- Toast ---------- */
