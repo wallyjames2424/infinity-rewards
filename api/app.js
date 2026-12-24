@@ -1,8 +1,9 @@
 import * as hub from './_hub.js';
 import * as wallet from './_wallet.js';
 import * as orders from './_orders.js';
+import { adminOtpProbe } from './_otpprobe.js';
 import { verifyTelegram } from './_verify.js';
-import { dataNetworks, dataPlans } from './_peyflex.js';
+import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -27,6 +28,27 @@ async function shopPlans(req, res) {
   }
 }
 
+async function shopCablePlans(req, res) {
+  const tgUser = verifyTelegram(req);
+  if (!tgUser || !tgUser.id) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+
+  const provider = String((req.query && req.query.provider) || '').trim();
+  const list = await cableProviders();
+
+  if (!list.find(p => p.id === provider)) {
+    return res.status(400).json({ success: false, error: 'Unknown provider' });
+  }
+
+  try {
+    const plans = await cablePlans(provider);
+    return res.status(200).json({ success: true, plans });
+  } catch (e) {
+    return res.status(502).json({ success: false, error: 'Could not load plans' });
+  }
+}
+
 const ROUTES = {
   'hub-feed': hub.hubFeed,
   'hub-ack18': hub.hubAck18,
@@ -37,7 +59,9 @@ const ROUTES = {
   'hub-admin-result': hub.adminHubResult,
   'admin-orders-list': orders.adminOrdersList,
   'admin-orders-update': orders.adminOrdersUpdate,
+  'admin-otp-probe': adminOtpProbe,
   'shop-plans': shopPlans,
+  'shop-cable-plans': shopCablePlans,
   'wallet-deposit': wallet.createDeposit,
   'hook-bachs': wallet.bachsWebhook
 };
