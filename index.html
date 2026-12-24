@@ -437,7 +437,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <p>Member status: <strong id="memberStatus">—</strong></p>
 <p style="margin-top:6px;">Wallet balance: <strong id="profileWallet">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
-<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a>
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a><br><br><a href="/admin-probe.html" style="color:#ff7a00;font-weight:700;">🔧 Peyflex tester</a>
 </div>
 </div>
 
@@ -915,9 +915,11 @@ async function dailyCheckin() {
 
 /* ---------- Rewards ---------- */
 
-const KIND_ICONS = { airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
-const KIND_STYLE = { airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
+const KIND_ICONS = { cable: '📺', electricity: '💡', airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const KIND_STYLE = { cable: 'g-blue', electricity: 'g-orange', airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
 const KIND_SUB = {
+  cable: 'DStv, GOtv and Startimes',
+  electricity: 'Prepaid and postpaid meters',
   airtime: 'Top up your phone',
   data: 'Browse data bundles',
   cash: 'Paid into your bank account',
@@ -972,7 +974,9 @@ async function loadMarket() {
       plans: [],
       networks: [],
       airtime_networks: result.airtime_networks || [],
-      data_networks: result.data_networks || []
+      data_networks: result.data_networks || [],
+      cable_providers: result.cable_providers || [],
+      electricity_discos: result.electricity_discos || []
     };
 
     renderFeatured(marketData.items);
@@ -1049,6 +1053,49 @@ function buildFields(item) {
       );
   }
 
+  if (k === 'cable') {
+    return fieldBlock(
+        'rf_provider',
+        'TV provider',
+        '<select id="rf_provider" style="' + INPUT_STYLE + '" onchange="loadCablePlans()">' +
+        '<option value="">Select provider</option>' +
+        (marketData.cable_providers || []).map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('') +
+        '</select>'
+      ) +
+      fieldBlock('rf_iuc', 'Smartcard / IUC number', inputBox('rf_iuc', 'tel', 'Number on your decoder')) +
+      fieldBlock('rf_phone', 'Your phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_plan',
+        'Package',
+        '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select a provider first</option></select>'
+      );
+  }
+
+  if (k === 'electricity') {
+    return fieldBlock(
+        'rf_disco',
+        'Electricity company',
+        '<select id="rf_disco" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select company</option>' +
+        (marketData.electricity_discos || []).map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('') +
+        '</select>'
+      ) +
+      fieldBlock(
+        'rf_mtype',
+        'Meter type',
+        '<select id="rf_mtype" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="prepaid">Prepaid</option><option value="postpaid">Postpaid</option></select>'
+      ) +
+      fieldBlock('rf_meter', 'Meter number', inputBox('rf_meter', 'tel', 'Your meter number')) +
+      fieldBlock('rf_phone', 'Your phone number', inputBox('rf_phone', 'tel', '08012345678')) +
+      fieldBlock(
+        'rf_amount',
+        'Amount (₦)',
+        inputBox('rf_amount', 'number', '₦' + item.min + ' – ₦' + item.max)
+      );
+  }
+
   if (k === 'cash') {
     return fieldBlock(
         'rf_amount',
@@ -1072,6 +1119,37 @@ function buildFields(item) {
   }
 
   return '<div style="color:#6b7280;margin-bottom:12px;">Tap "See cost" to continue.</div>';
+}
+
+async function loadCablePlans() {
+  const sel = byId('rf_plan');
+  const provEl = byId('rf_provider');
+  if (!sel || !provEl) return;
+
+  resetQuote();
+  const prov = provEl.value;
+
+  if (!prov) {
+    sel.innerHTML = '<option value="">Select a provider first</option>';
+    return;
+  }
+
+  sel.innerHTML = '<option value="">Loading packages...</option>';
+
+  try {
+    const r = await fetch('/api/app?route=shop-cable-plans&provider=' + encodeURIComponent(prov));
+    const d = await r.json();
+
+    if (!d.success || !d.plans || !d.plans.length) {
+      sel.innerHTML = '<option value="">No packages available</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select a package</option>' +
+      d.plans.map(p => '<option value="' + esc(p.plan_code) + '">' + esc(p.label) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load packages</option>';
+  }
 }
 
 async function loadDataPlans() {
@@ -1154,6 +1232,21 @@ function collectPayload() {
     p.network = v('rf_network');
     p.phone = v('rf_phone');
     p.planCode = v('rf_plan');
+  }
+
+  if (k === 'cable') {
+    p.provider = v('rf_provider');
+    p.iuc = v('rf_iuc');
+    p.phone = v('rf_phone');
+    p.planCode = v('rf_plan');
+  }
+
+  if (k === 'electricity') {
+    p.disco = v('rf_disco');
+    p.meterType = v('rf_mtype');
+    p.meter = v('rf_meter');
+    p.phone = v('rf_phone');
+    p.amount = Number(v('rf_amount'));
   }
 
   if (k === 'cash') {
@@ -1358,7 +1451,8 @@ async function loadRedemptions() {
       <div class="hist-row">
         <div class="hist-main">
           <div class="hist-name">🎁 ${esc(r.reward_name)}</div>
-          <div class="hist-sub">🪙 ${fmt(r.coins_spent)} coins</div>
+          <div class="hist-sub">🪙 ${fmt(r.coins_spent)} coins${Number(r.wallet_paid) > 0 ? ' + ₦' + money(r.wallet_paid) + ' wallet' : ''}</div>
+          ${r.details && r.details.token ? '<div class="hist-sub">🔑 Token: <b>' + esc(r.details.token) + '</b></div>' : ''}
         </div>
         ${statusChip(r.status)}
       </div>
