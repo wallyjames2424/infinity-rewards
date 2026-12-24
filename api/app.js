@@ -1,4 +1,30 @@
 import * as hub from './_hub.js';
+import * as wallet from './_wallet.js';
+import { verifyTelegram } from './_verify.js';
+import { dataNetworks, dataPlans } from './_peyflex.js';
+
+export const config = { api: { bodyParser: false } };
+
+async function shopPlans(req, res) {
+  const tgUser = verifyTelegram(req);
+  if (!tgUser || !tgUser.id) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+
+  const network = String((req.query && req.query.network) || '').trim();
+  const nets = await dataNetworks();
+
+  if (!nets.find(n => n.id === network)) {
+    return res.status(400).json({ success: false, error: 'Unknown network' });
+  }
+
+  try {
+    const plans = await dataPlans(network);
+    return res.status(200).json({ success: true, plans });
+  } catch (e) {
+    return res.status(502).json({ success: false, error: 'Could not load plans' });
+  }
+}
 
 const ROUTES = {
   'hub-feed': hub.hubFeed,
@@ -7,11 +33,34 @@ const ROUTES = {
   'hub-claim': hub.hubClaim,
   'hub-admin-list': hub.adminHubList,
   'hub-admin-post': hub.adminHubPost,
-  'hub-admin-result': hub.adminHubResult
+  'hub-admin-result': hub.adminHubResult,
+  'shop-plans': shopPlans,
+  'wallet-deposit': wallet.createDeposit,
+  'hook-bachs': wallet.bachsWebhook
 };
+
+async function readRaw(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(typeof c === 'string' ? Buffer.from(c) : c);
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 export default async function handler(req, res) {
   try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      let raw = await readRaw(req);
+
+      // if the platform already parsed the body, fall back to it
+      if (!raw && req.body && typeof req.body === 'object') raw = JSON.stringify(req.body);
+
+      req.rawBody = raw;
+      try {
+        req.body = raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        req.body = {};
+      }
+    }
+
     const route = String((req.query && req.query.route) || '').trim();
     const fn = ROUTES[route];
 
