@@ -127,7 +127,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:9999;font-weight:600;font-size:14px;max-width:90%;text-align:center;box-shadow:0 12px 28px rgba(0,0,0,.3);animation:toastIn .25s ease}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 
-#redeemModal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(17,24,39,.55);z-index:9000;align-items:flex-end;justify-content:center}
+#redeemModal,#depositModal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(17,24,39,.55);z-index:9000;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:26px 26px 0 0;padding:12px 20px calc(20px + env(safe-area-inset-bottom));animation:sheetIn .28s ease}
 @keyframes sheetIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .grab{width:44px;height:5px;border-radius:99px;background:#e5e7eb;margin:0 auto 14px}
@@ -153,6 +153,11 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 .result.won{background:#dcfce7;color:#15803d}
 .result.lost{background:#fee2e2;color:#b91c1c}
 .notice{background:#fff8e6;border:1px solid #ffe2a8;border-radius:16px;padding:12px 14px;font-size:13px;color:#7a5a00;margin-bottom:16px}
+
+.wallet-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:10px 14px}
+.wallet-lbl{font-size:11px;opacity:.9;letter-spacing:.5px}
+.wallet-bal{font-size:22px;font-weight:800}
+.wallet-add{background:#fff;color:var(--orange-dark);font-weight:700;border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
 </style>
 
 </head>
@@ -180,6 +185,13 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="hero-coin">🪙</div>
 </div>
 <div class="hero-balance" id="balance">—</div>
+<div class="wallet-row">
+<div>
+<div class="wallet-lbl">💵 WALLET (NAIRA)</div>
+<div class="wallet-bal" id="walletBalance">—</div>
+</div>
+<div class="wallet-add tap" onclick="addMoney()">＋ Add money</div>
+</div>
 <div class="hero-actions">
 <button type="button" class="hero-btn tap" onclick="watchAd()">▶ Watch ad</button>
 <button type="button" class="hero-btn ghost tap" onclick="showPage('marketplacePage')">🎁 Redeem</button>
@@ -423,6 +435,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="card">
 <div class="card-title">Account Status</div>
 <p>Member status: <strong id="memberStatus">—</strong></p>
+<p style="margin-top:6px;">Wallet balance: <strong id="profileWallet">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
 <a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a>
 </div>
@@ -703,6 +716,12 @@ async function loadProfile() {
     setText('heroHello', 'Hi, ' + displayName + ' 👋');
     setText('avatar', displayName.trim().charAt(0).toUpperCase() || '?');
     animateNumber('balance', coins);
+    const walletText = '₦' + Number(user.wallet_balance || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    setText('walletBalance', walletText);
+    setText('profileWallet', walletText);
     setText('profileCoins', fmt(coins));
     setText('profileXP', fmt(xp));
     setText('referralCode', user.referral_code || 'No Code');
@@ -811,6 +830,9 @@ async function loadSettings() {
 
     setText('adRewardText', s.ad_reward_coins ? '+' + s.ad_reward_coins + ' Coins' : '—');
     setText('xpRewardText', s.xp_per_checkin ? '+' + s.xp_per_checkin + ' XP' : '—');
+    if (s.deposit_fee_percent) depositCfg.fee = Number(s.deposit_fee_percent);
+    if (s.deposit_min_naira) depositCfg.min = Number(s.deposit_min_naira);
+    if (s.deposit_max_naira) depositCfg.max = Number(s.deposit_max_naira);
   } catch (error) {
     console.error('Settings Error:', error);
   }
@@ -908,6 +930,8 @@ const INPUT_STYLE =
 let marketData = { items: [], plans: [], networks: [] };
 let currentItem = null;
 let currentQuote = null;
+let currentMix = { coins: 0, wallet: 0 };
+var depositCfg = { fee: 2, min: 500, max: 50000 };
 let redeemBusy = false;
 
 function renderFeatured(items) {
@@ -945,8 +969,10 @@ async function loadMarket() {
 
     marketData = {
       items: result.items || [],
-      plans: result.plans || [],
-      networks: result.networks || []
+      plans: [],
+      networks: [],
+      airtime_networks: result.airtime_networks || [],
+      data_networks: result.data_networks || []
     };
 
     renderFeatured(marketData.items);
@@ -988,13 +1014,13 @@ function inputBox(id, type, placeholder) {
     (type === 'number' || type === 'tel' ? ' inputmode="numeric"' : '') + '>';
 }
 
-function networkSelect(onchange) {
+function networkSelect(onchange, list) {
   return fieldBlock(
     'rf_network',
     'Network',
     '<select id="rf_network" style="' + INPUT_STYLE + '" onchange="' + onchange + '">' +
     '<option value="">Select network</option>' +
-    marketData.networks.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') +
+    (list || []).map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('') +
     '</select>'
   );
 }
@@ -1003,7 +1029,7 @@ function buildFields(item) {
   const k = item.kind;
 
   if (k === 'airtime') {
-    return networkSelect('resetQuote()') +
+    return networkSelect('resetQuote()', marketData.airtime_networks) +
       fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
       fieldBlock(
         'rf_amount',
@@ -1013,7 +1039,7 @@ function buildFields(item) {
   }
 
   if (k === 'data') {
-    return networkSelect('refreshPlans()') +
+    return networkSelect('loadDataPlans()', marketData.data_networks) +
       fieldBlock('rf_phone', 'Phone number', inputBox('rf_phone', 'tel', '08012345678')) +
       fieldBlock(
         'rf_plan',
@@ -1048,22 +1074,35 @@ function buildFields(item) {
   return '<div style="color:#6b7280;margin-bottom:12px;">Tap "See cost" to continue.</div>';
 }
 
-function refreshPlans() {
+async function loadDataPlans() {
   const sel = byId('rf_plan');
   const netEl = byId('rf_network');
   if (!sel || !netEl) return;
 
-  const net = netEl.value;
-  const plans = marketData.plans.filter(p => p.network === net);
-
-  let first = 'Select a network first';
-  if (net) first = plans.length ? 'Select a plan' : 'No plans for this network';
-
-  sel.innerHTML =
-    '<option value="">' + esc(first) + '</option>' +
-    plans.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name) + '</option>').join('');
-
   resetQuote();
+  const net = netEl.value;
+
+  if (!net) {
+    sel.innerHTML = '<option value="">Select a network first</option>';
+    return;
+  }
+
+  sel.innerHTML = '<option value="">Loading plans...</option>';
+
+  try {
+    const r = await fetch('/api/app?route=shop-plans&network=' + encodeURIComponent(net));
+    const d = await r.json();
+
+    if (!d.success || !d.plans || !d.plans.length) {
+      sel.innerHTML = '<option value="">No plans available</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select a plan</option>' +
+      d.plans.map(p => '<option value="' + esc(p.plan_code) + '">' + esc(p.label) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load plans</option>';
+  }
 }
 
 function openRedeem(id) {
@@ -1075,9 +1114,7 @@ function openRedeem(id) {
 
   byId('redeemTitle').innerText = item.name;
   byId('redeemFields').innerHTML = buildFields(item);
-  byId('quoteLine').innerText = '';
-  byId('quoteLine').style.color = '#1f2937';
-  byId('confirmBtn').style.display = 'none';
+  resetQuote();
   byId('quoteBtn').style.display = 'block';
   byId('redeemModal').style.display = 'flex';
 }
@@ -1092,7 +1129,9 @@ function resetQuote() {
   currentQuote = null;
   const line = byId('quoteLine');
   const confirm = byId('confirmBtn');
-  if (line) line.innerText = '';
+  const mix = byId('payMix');
+  if (line) { line.innerText = ''; line.style.color = '#1f2937'; }
+  if (mix) mix.innerHTML = '';
   if (confirm) confirm.style.display = 'none';
 }
 
@@ -1114,7 +1153,7 @@ function collectPayload() {
   if (k === 'data') {
     p.network = v('rf_network');
     p.phone = v('rf_phone');
-    p.planId = Number(v('rf_plan'));
+    p.planCode = v('rf_plan');
   }
 
   if (k === 'cash') {
@@ -1143,6 +1182,75 @@ function showQuoteMessage(text, isError) {
   line.style.color = isError ? '#b91c1c' : '#1f2937';
 }
 
+function money(n) {
+  return Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function mixFor(q, c) {
+  c = Math.max(0, Math.min(Math.floor(c || 0), q.balance_coins, q.coins_full));
+  let w = c >= q.coins_full ? 0 : Math.round((q.naira - c / q.rate) * 100) / 100;
+  if (c < q.coins_full && w < 0.01) { c = q.coins_full; w = 0; }
+  return { coins: c, wallet: w };
+}
+
+function renderPayMix() {
+  const q = currentQuote;
+  const box = byId('payMix');
+  if (!q || !box) return;
+
+  let html = '<div style="font-weight:800;margin-bottom:6px;">' + esc(q.label) + '</div>';
+
+  if (!q.allow_wallet) {
+    const enough = q.balance_coins >= q.coins_full;
+    currentMix = { coins: q.coins_full, wallet: 0 };
+    html += '<div style="font-weight:600;">Cost: ' + fmt(q.coins_full) + ' coins<br>Your coins: ' + fmt(q.balance_coins) + '</div>';
+    if (!enough) html += '<div style="color:#b91c1c;font-weight:600;margin-top:6px;">You need ' + fmt(q.coins_full - q.balance_coins) + ' more coins</div>';
+    box.innerHTML = html;
+    byId('confirmBtn').style.display = enough ? 'block' : 'none';
+    return;
+  }
+
+  html +=
+    '<div style="font-weight:600;">Total: ₦' + money(q.naira) + '</div>' +
+    '<div style="color:#6b7280;font-size:13px;margin:2px 0 10px;">You have ' + fmt(q.balance_coins) + ' coins and ₦' + money(q.balance_wallet) + ' in your wallet</div>' +
+    '<label style="font-weight:600;font-size:14px;">Coins to use</label>' +
+    '<input id="mixCoins" type="number" inputmode="numeric" style="' + INPUT_STYLE + '" value="' + q.coins + '" oninput="updateMix()">' +
+    '<div style="display:flex;gap:8px;margin:8px 0;">' +
+    '<div class="btn tap" style="padding:8px;font-size:14px;" onclick="setMixCoins(1)">Max coins</div>' +
+    '<div class="btn tap" style="padding:8px;font-size:14px;" onclick="setMixCoins(0)">No coins</div></div>' +
+    '<div id="mixInfo" style="font-weight:700;white-space:pre-line;"></div>' +
+    '<div id="mixWarn"></div>';
+
+  box.innerHTML = html;
+  updateMix();
+}
+
+function updateMix() {
+  const q = currentQuote;
+  if (!q || !q.allow_wallet) return;
+
+  const el = byId('mixCoins');
+  const m = mixFor(q, Number(el.value) || 0);
+  currentMix = m;
+
+  byId('mixInfo').innerText =
+    'Coins: ' + fmt(m.coins) + ' (₦' + money(m.coins / q.rate) + ')\nWallet: ₦' + money(m.wallet);
+
+  const enough = q.balance_wallet + 0.001 >= m.wallet;
+  byId('mixWarn').innerHTML = enough ? '' :
+    '<div style="color:#b91c1c;font-weight:600;margin-top:6px;">Your wallet is short by ₦' + money(m.wallet - q.balance_wallet) + '.</div>' +
+    '<div class="btn tap" style="margin-top:8px;" onclick="closeRedeem();addMoney()">Add money</div>';
+
+  byId('confirmBtn').style.display = enough ? 'block' : 'none';
+}
+
+function setMixCoins(max) {
+  const q = currentQuote;
+  if (!q) return;
+  byId('mixCoins').value = max ? Math.min(q.balance_coins, q.coins_full) : 0;
+  updateMix();
+}
+
 async function getQuote() {
   if (!currentItem || redeemBusy) return;
   redeemBusy = true;
@@ -1157,24 +1265,14 @@ async function getQuote() {
     const d = await response.json();
 
     if (!d.success) {
-      currentQuote = null;
-      byId('confirmBtn').style.display = 'none';
+      resetQuote();
       showQuoteMessage(d.error || 'Could not get the cost', true);
       return;
     }
 
     currentQuote = d;
-    const enough = d.balance >= d.coins;
-
-    let text =
-      d.label + '\n' +
-      'Cost: ' + fmt(d.coins) + ' coins\n' +
-      'Your balance: ' + fmt(d.balance) + ' coins';
-
-    if (!enough) text += '\nYou need ' + fmt(d.coins - d.balance) + ' more coins';
-
-    showQuoteMessage(text, !enough);
-    byId('confirmBtn').style.display = enough ? 'block' : 'none';
+    byId('quoteLine').innerText = '';
+    renderPayMix();
   } catch (e) {
     showQuoteMessage(e.message, true);
   } finally {
@@ -1188,7 +1286,9 @@ async function confirmRedeem() {
 
   try {
     const payload = collectPayload();
-    payload.expected_coins = currentQuote.coins;
+    payload.coins_to_use = currentMix.coins;
+    payload.expected_coins = currentMix.coins;
+    payload.expected_wallet = currentMix.wallet;
 
     const response = await fetch('/api/redeem', {
       method: 'POST',
@@ -1199,13 +1299,13 @@ async function confirmRedeem() {
     const d = await response.json();
 
     if (!d.success) {
+      resetQuote();
       showQuoteMessage(d.error || 'Redemption failed', true);
-      byId('confirmBtn').style.display = 'none';
-      currentQuote = null;
+      loadProfile();
       return;
     }
 
-    showToast(d.message || '✅ Redemption submitted');
+    showToast(d.message || '✅ Order submitted');
     closeRedeem();
     loadProfile();
     loadRedemptions();
@@ -1640,6 +1740,72 @@ function copyHubCode(i) {
   showToast('✅ Code copied: ' + p.code);
 }
 
+function addMoney() {
+  byId('dep_amount').value = '';
+  byId('depHint').innerText = 'Minimum ₦' + fmt(depositCfg.min) + '. A ' + depositCfg.fee + '% payment fee applies.';
+  updateDepositInfo();
+  byId('depositModal').style.display = 'flex';
+}
+
+function closeDeposit() {
+  byId('depositModal').style.display = 'none';
+}
+
+function updateDepositInfo() {
+  const a = Math.floor(Number(byId('dep_amount').value)) || 0;
+  const fee = Math.round(a * depositCfg.fee) / 100;
+  byId('depInfo').innerText = a
+    ? 'Wallet gets: ₦' + money(a) + '\nPayment fee: ₦' + money(fee) + '\nYou pay: ₦' + money(a + fee)
+    : '';
+}
+
+let depositBusy = false;
+
+async function startDeposit() {
+  if (depositBusy) return;
+  const a = Math.floor(Number(byId('dep_amount').value));
+
+  if (!a || a < depositCfg.min || a > depositCfg.max) {
+    showToast('Enter an amount between ₦' + fmt(depositCfg.min) + ' and ₦' + fmt(depositCfg.max));
+    return;
+  }
+
+  depositBusy = true;
+  byId('depBtn').innerText = 'Please wait...';
+
+  try {
+    const r = await fetch('/api/app?route=wallet-deposit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: a })
+    });
+    const d = await r.json();
+
+    if (!d.success) {
+      showToast(d.error || 'Could not start the payment');
+      return;
+    }
+
+    closeDeposit();
+    showToast('Complete the payment, then come back here');
+    const wa = window.Telegram && window.Telegram.WebApp;
+    if (wa && wa.openLink) wa.openLink(d.checkout_url);
+    else window.open(d.checkout_url, '_blank');
+  } catch (e) {
+    showToast(e.message);
+  } finally {
+    depositBusy = false;
+    byId('depBtn').innerText = 'Continue to payment';
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    loadProfile();
+    setTimeout(loadProfile, 5000);
+  }
+});
+
 /* ---------- Toast ---------- */
 
 let toastTimer = null;
@@ -1667,8 +1833,24 @@ function showToast(message) {
 </div>
 <div id="redeemFields"></div>
 <div id="quoteLine" style="white-space:pre-line;font-weight:600;margin:6px 0 14px;"></div>
+<div id="payMix" style="margin-bottom:12px;"></div>
 <div id="quoteBtn" class="btn tap" onclick="getQuote()">See cost</div>
-<div id="confirmBtn" class="btn primary tap" style="display:none;margin-top:10px;" onclick="confirmRedeem()">Confirm &amp; redeem</div>
+<div id="confirmBtn" class="btn primary tap" style="display:none;margin-top:10px;" onclick="confirmRedeem()">Confirm &amp; pay</div>
+</div>
+</div>
+
+<div id="depositModal" onclick="if(event.target===this)closeDeposit()">
+<div class="sheet">
+<div class="grab"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+<div style="font-size:20px;font-weight:800;">Add money</div>
+<div onclick="closeDeposit()" style="font-size:22px;cursor:pointer;padding:4px 10px;color:#6b7280;">✕</div>
+</div>
+<div id="depHint" style="color:#6b7280;margin-bottom:10px;"></div>
+<input id="dep_amount" type="number" inputmode="numeric" placeholder="Amount (₦)" oninput="updateDepositInfo()" style="width:100%;padding:14px;border:1px solid #e5e7eb;border-radius:14px;font-size:16px;">
+<div id="depInfo" style="white-space:pre-line;font-weight:600;margin:10px 0 14px;"></div>
+<div id="depBtn" class="btn primary tap" onclick="startDeposit()">Continue to payment</div>
+<div style="color:#6b7280;font-size:12px;margin-top:10px;">Wallet money can only be spent in the app. It cannot be withdrawn.</div>
 </div>
 </div>
 
