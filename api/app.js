@@ -1,5 +1,6 @@
 import * as hub from './_hub.js';
 import * as wallet from './_wallet.js';
+import * as orders from './_orders.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans } from './_peyflex.js';
 
@@ -34,6 +35,8 @@ const ROUTES = {
   'hub-admin-list': hub.adminHubList,
   'hub-admin-post': hub.adminHubPost,
   'hub-admin-result': hub.adminHubResult,
+  'admin-orders-list': orders.adminOrdersList,
+  'admin-orders-update': orders.adminOrdersUpdate,
   'shop-plans': shopPlans,
   'wallet-deposit': wallet.createDeposit,
   'hook-bachs': wallet.bachsWebhook
