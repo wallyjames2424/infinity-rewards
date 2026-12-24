@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/api/hooks/bachs", "destination": "/api/app?route=hook-bachs" }
+  ]
+}
