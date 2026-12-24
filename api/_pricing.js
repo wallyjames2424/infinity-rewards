@@ -1,22 +1,10 @@
-import { createClient } from '@supabase/supabase-js';
 import { num } from './_settings.js';
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SECRET_KEY
-);
+import { airtimeNetworks, dataNetworks, dataPlans } from './_peyflex.js';
 
 export function kindOf(reward) {
   const t = String(reward.type || '').trim().toLowerCase();
   if (t === 'airtime' || t === 'data' || t === 'cash' || t === 'physical') return t;
   return 'fixed';
-}
-
-export function parseNetworks(settings) {
-  return String(settings.networks || 'MTN,Glo,Airtel,9mobile')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean);
 }
 
 function clean(v, max) {
@@ -29,13 +17,34 @@ function fail(error) {
 
 const PHONE = /^0\d{10}$/;
 
+// How much of an order is paid with coins and how much from the wallet.
+export function splitPayment(priced, rate, balCoins, coinsToUse) {
+  const full = priced.coins;
+
+  if (priced.kind === 'cash' || !(priced.naira > 0)) {
+    return { coins: full, wallet: 0 };
+  }
+
+  let c = Number.isFinite(coinsToUse) ? Math.floor(coinsToUse) : Math.min(balCoins, full);
+  c = Math.max(0, Math.min(c, balCoins, full));
+
+  let wallet = c >= full ? 0 : Math.max(0, Math.round((priced.naira - c / rate) * 100) / 100);
+
+  if (c < full && wallet < 0.01) {
+    c = full;
+    wallet = 0;
+  }
+
+  return { coins: c, wallet };
+}
+
 export async function priceOrder(reward, input, settings) {
   input = input || {};
 
   const rate = Math.max(num(settings, 'coins_per_naira', 100), 0.0001);
   const kind = kindOf(reward);
   const phone = clean(input.phone, 20).replace(/\s+/g, '');
-  const network = clean(input.network, 30);
+  const network = clean(input.network, 60);
 
   const meta = { kind };
   let details = null;
@@ -43,13 +52,15 @@ export async function priceOrder(reward, input, settings) {
   let label = reward.name;
 
   if (kind === 'airtime' || kind === 'data') {
-    if (!parseNetworks(settings).includes(network)) return fail('Choose a network');
     if (!PHONE.test(phone)) return fail('Enter a valid 11-digit phone number');
-    meta.network = network;
     meta.phone = phone;
   }
 
   if (kind === 'airtime') {
+    const nets = await airtimeNetworks();
+    const net = nets.find(n => n.id === network);
+    if (!net) return fail('Choose a network');
+
     const min = num(settings, 'airtime_min_naira', 50);
     const max = num(settings, 'airtime_max_naira', 1000);
     const amount = Math.floor(Number(input.amount));
@@ -59,30 +70,29 @@ export async function priceOrder(reward, input, settings) {
     }
 
     naira = amount;
-    label = network + ' airtime ₦' + amount;
+    meta.network_id = net.id;
+    meta.network_name = net.name;
+    label = net.name + ' airtime ₦' + amount;
   } else if (kind === 'data') {
-    const planId = Number(input.planId);
-    if (!Number.isFinite(planId) || planId <= 0) return fail('Choose a data plan');
+    const nets = await dataNetworks();
+    const net = nets.find(n => n.id === network);
+    if (!net) return fail('Choose a network');
 
-    const { data: plan, error } = await supabase
-      .from('data_plans')
-      .select('*')
-      .eq('id', planId)
-      .eq('active', true)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    if (!plan || String(plan.network).trim() !== network) {
-      return fail('That plan is not available');
+    let plans;
+    try {
+      plans = await dataPlans(net.id);
+    } catch (e) {
+      return fail('Data plans are unavailable right now. Try again shortly.');
     }
 
-    naira = Number(plan.naira_price);
-    if (!(naira > 0)) return fail('That plan is not available');
+    const plan = plans.find(p => p.plan_code === clean(input.planCode, 60));
+    if (!plan || !(plan.amount > 0)) return fail('That plan is not available');
 
-    meta.plan_id = plan.id;
-    meta.provider_code = plan.provider_code || null;
-    label = network + ' ' + plan.name;
+    naira = plan.amount;
+    meta.network_id = net.id;
+    meta.network_name = net.name;
+    meta.plan_code = plan.plan_code;
+    label = net.name + ' ' + plan.label;
   } else if (kind === 'cash') {
     const min = num(settings, 'cash_min_naira', 500);
     const max = num(settings, 'cash_max_naira', 5000);
@@ -123,7 +133,6 @@ export async function priceOrder(reward, input, settings) {
   let coins;
 
   if ((kind === 'physical' || kind === 'fixed') && !(naira > 0)) {
-    // legacy items that only have a stored coin price
     coins = Math.ceil(Number(reward.coin_cost) || 0);
   } else {
     coins = Math.ceil(naira * rate);
