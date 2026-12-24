@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peyflex tester</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#f8f6f1;color:#1f2937;padding:16px;padding-bottom:60px}
+h1{color:#ff7a00;font-size:24px;margin-bottom:4px}
+a{color:#2563eb}
+.sub{font-size:13px;margin-bottom:12px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}
+input{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;color:#fff;background:#ff7a00}
+button.red{background:#dc2626}
+button.grey{background:#6b7280}
+pre{background:#111827;color:#d1fae5;padding:12px;border-radius:12px;font-size:12px;white-space:pre-wrap;word-break:break-all;margin-top:8px;max-height:60vh;overflow:auto}
+.note{font-size:13px;color:#6b7280}
+</style>
+</head>
+<body>
+<h1>🔧 Peyflex tester</h1>
+<div class="sub"><a href="/">← Back to app</a></div>
+
+<div class="card">
+<div class="note">Read-only checks first. Purchase spends real money from your Peyflex wallet.</div>
+<label for="sid">Service id</label>
+<input id="sid" type="number" inputmode="numeric" placeholder="e.g. 3">
+<label for="cid">Country id</label>
+<input id="cid" type="number" inputmode="numeric" placeholder="e.g. 3">
+<label for="ref">Reference (for status / cancel)</label>
+<input id="ref" placeholder="from the purchase result">
+<div class="row">
+<button onclick="run('services')">1. Services</button>
+<button onclick="run('countries')">2. Countries</button>
+<button onclick="run('price')">3. Price</button>
+</div>
+<div class="row">
+<button class="red" id="buyBtn" onclick="buy()">4. Purchase (costs money)</button>
+<button class="grey" onclick="run('status')">5. Status</button>
+<button class="grey" onclick="run('cancel')">6. Cancel</button>
+<button class="grey" onclick="run('history')">History</button>
+</div>
+</div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;">
+<b>Result</b>
+<button class="grey" onclick="copyOut()">Copy</button>
+</div>
+<pre id="out">Nothing yet.</pre>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let armed = false;
+
+function val(id) { return document.getElementById(id).value.trim(); }
+
+async function call(action) {
+  const out = document.getElementById('out');
+  out.textContent = 'Working...';
+  try {
+    const r = await fetch('/api/app?route=admin-otp-probe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-telegram-init-data': tg?.initData || '' },
+      body: JSON.stringify({
+        action,
+        service_id: val('sid'),
+        country_id: val('cid'),
+        reference: val('ref')
+      })
+    });
+    const d = await r.json();
+    if (!d.success) { out.textContent = 'Error: ' + (d.error || 'failed'); return; }
+    let body = d.body;
+    try { body = JSON.stringify(JSON.parse(d.body), null, 2); } catch (e) {}
+    out.textContent = d.request + '\nHTTP ' + d.http_status + '\n\n' + body;
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+  }
+}
+
+function run(a) { armed = false; document.getElementById('buyBtn').textContent = '4. Purchase (costs money)'; call(a); }
+
+function buy() {
+  const b = document.getElementById('buyBtn');
+  if (!armed) {
+    armed = true;
+    b.textContent = 'Tap again to buy';
+    return;
+  }
+  armed = false;
+  b.textContent = '4. Purchase (costs money)';
+  call('purchase');
+}
+
+function copyOut() {
+  navigator.clipboard?.writeText(document.getElementById('out').textContent);
+}
+</script>
+</body>
+</html>
