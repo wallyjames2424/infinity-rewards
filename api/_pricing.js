@@ -1,9 +1,12 @@
 import { num } from './_settings.js';
-import { airtimeNetworks, dataNetworks, dataPlans } from './_peyflex.js';
+import {
+  airtimeNetworks, dataNetworks, dataPlans,
+  cableProviders, cablePlans, electricityPlans, verifyCable, verifyMeter
+} from './_peyflex.js';
 
 export function kindOf(reward) {
   const t = String(reward.type || '').trim().toLowerCase();
-  if (t === 'airtime' || t === 'data' || t === 'cash' || t === 'physical') return t;
+  if (['airtime', 'data', 'cash', 'physical', 'cable', 'electricity'].includes(t)) return t;
   return 'fixed';
 }
 
@@ -51,7 +54,7 @@ export async function priceOrder(reward, input, settings) {
   let naira = 0;
   let label = reward.name;
 
-  if (kind === 'airtime' || kind === 'data') {
+  if (kind === 'airtime' || kind === 'data' || kind === 'cable' || kind === 'electricity') {
     if (!PHONE.test(phone)) return fail('Enter a valid 11-digit phone number');
     meta.phone = phone;
   }
@@ -93,6 +96,63 @@ export async function priceOrder(reward, input, settings) {
     meta.network_name = net.name;
     meta.plan_code = plan.plan_code;
     label = net.name + ' ' + plan.label;
+  } else if (kind === 'cable') {
+    const providers = await cableProviders();
+    const prov = providers.find(x => x.id === clean(input.provider, 40));
+    if (!prov) return fail('Choose a TV provider');
+
+    const iuc = clean(input.iuc, 30).replace(/\s+/g, '');
+    if (!/^\d{6,20}$/.test(iuc)) return fail('Enter a valid smartcard / IUC number');
+
+    let plans;
+    try {
+      plans = await cablePlans(prov.id);
+    } catch (e) {
+      return fail('Plans are unavailable right now. Try again shortly.');
+    }
+
+    const plan = plans.find(x => x.plan_code === clean(input.planCode, 60));
+    if (!plan || !(plan.amount > 0)) return fail('That plan is not available');
+
+    const v = await verifyCable(prov.id, iuc);
+    if (!v.ok) return fail('We could not verify that smartcard / IUC number');
+
+    naira = plan.amount;
+    meta.provider_id = prov.id;
+    meta.provider_name = prov.name;
+    meta.plan_code = plan.plan_code;
+    meta.iuc = iuc;
+    meta.customer_name = v.name;
+    label = prov.name + ' ' + plan.label +
+      (v.name && v.name.toUpperCase() !== 'UNKNOWN' ? ' for ' + v.name : ' (IUC ' + iuc + ')');
+  } else if (kind === 'electricity') {
+    const discos = await electricityPlans();
+    const disco = discos.find(x => x.id === clean(input.disco, 60));
+    if (!disco) return fail('Choose your electricity company');
+
+    const meterType = input.meterType === 'postpaid' ? 'postpaid' : 'prepaid';
+    const meter = clean(input.meter, 30).replace(/\s+/g, '');
+    if (!/^\d{6,20}$/.test(meter)) return fail('Enter a valid meter number');
+
+    const min = Math.max(disco.min || 0, num(settings, 'electricity_min_naira', 500));
+    const max = Math.min(disco.max || Infinity, num(settings, 'electricity_max_naira', 50000));
+    const amount = Math.floor(Number(input.amount));
+
+    if (!Number.isFinite(amount) || amount < min || amount > max) {
+      return fail('Enter an amount between ₦' + min + ' and ₦' + max);
+    }
+
+    const v = await verifyMeter(disco.id, meter, meterType);
+    if (!v.ok) return fail('We could not verify that meter number');
+
+    naira = amount;
+    meta.disco_id = disco.id;
+    meta.disco_name = disco.name;
+    meta.meter = meter;
+    meta.meter_type = meterType;
+    meta.customer_name = v.name;
+    label = disco.name + ' ' + meterType + ' ₦' + amount +
+      (v.name && v.name.toUpperCase() !== 'UNKNOWN' ? ' for ' + v.name : ' (meter ' + meter + ')');
   } else if (kind === 'cash') {
     const min = num(settings, 'cash_min_naira', 500);
     const max = num(settings, 'cash_max_naira', 5000);
