@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
-import { priceOrder } from './_pricing.js';
+import { priceOrder, splitPayment } from './_pricing.js';
+import { debitCoins, creditCoins, walletAdjust, refundRedemption } from './_wallet.js';
+import { deliver } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -15,7 +17,6 @@ export default async function handler(req, res) {
     }
 
     const tgUser = verifyTelegram(req);
-
     if (!tgUser || !tgUser.id) {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
@@ -23,40 +24,30 @@ export default async function handler(req, res) {
     const body = req.body || {};
 
     const { data: user, error: userError } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .eq('telegram_id', tgUser.id)
-      .maybeSingle();
-
+      .from('user_profiles').select('*').eq('telegram_id', tgUser.id).maybeSingle();
     if (userError) throw userError;
-
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'User not found' });
-    }
+    if (!user) return res.status(404).json({ success: false, error: 'User not found' });
 
     const { data: reward, error: rewardError } = await supabase
-      .from('rewards')
-      .select('*')
-      .eq('id', Number(body.rewardId))
-      .eq('active', true)
-      .maybeSingle();
-
+      .from('rewards').select('*').eq('id', Number(body.rewardId)).eq('active', true).maybeSingle();
     if (rewardError) throw rewardError;
-
-    if (!reward) {
-      return res.status(404).json({ success: false, error: 'Reward not available' });
-    }
+    if (!reward) return res.status(404).json({ success: false, error: 'Reward not available' });
 
     const settings = await getSettings();
     const priced = await priceOrder(reward, body, settings);
+    if (!priced.ok) return res.status(400).json({ success: false, error: priced.error });
 
-    if (!priced.ok) {
-      return res.status(400).json({ success: false, error: priced.error });
-    }
+    const rate = Math.max(num(settings, 'coins_per_naira', 100), 0.0001);
+    const balCoins = user.coin_balance || 0;
+    const balWallet = Number(user.wallet_balance || 0);
+
+    const coinsToUse = body.coins_to_use === undefined ? undefined : Number(body.coins_to_use);
+    const split = splitPayment(priced, rate, balCoins, coinsToUse);
 
     if (
-      body.expected_coins !== undefined &&
-      Number(body.expected_coins) !== priced.coins
+      (body.expected_coins !== undefined && Number(body.expected_coins) !== split.coins) ||
+      (body.expected_wallet !== undefined &&
+        Math.abs(Number(body.expected_wallet) - split.wallet) > 0.009)
     ) {
       return res.status(409).json({
         success: false,
@@ -64,88 +55,141 @@ export default async function handler(req, res) {
       });
     }
 
-    const balance = user.coin_balance || 0;
-
-    if (balance < priced.coins) {
-      return res.status(400).json({ success: false, error: 'Insufficient coins' });
+    if (balCoins < split.coins) {
+      return res.status(400).json({ success: false, error: 'Not enough coins' });
+    }
+    if (balWallet < split.wallet) {
+      return res.status(400).json({ success: false, error: 'Not enough wallet balance. Add money first.' });
     }
 
-    // Daily cap on the naira value a user can redeem
+    // Daily cap applies to the coin-funded part only
     const dailyCap = num(settings, 'daily_redeem_limit_naira', 2000);
+    const coinNaira = priced.kind === 'cash' || !(priced.naira > 0)
+      ? priced.naira
+      : split.coins / rate;
 
-    if (dailyCap > 0 && priced.naira > 0) {
+    if (dailyCap > 0 && coinNaira > 0) {
       const startOfDay = new Date();
       startOfDay.setUTCHours(0, 0, 0, 0);
 
       const { data: todayRows, error: todayError } = await supabase
         .from('redemptions')
-        .select('naira_value')
+        .select('naira_value, wallet_paid, status')
         .eq('user_id', user.id)
         .gte('requested_at', startOfDay.toISOString());
-
       if (todayError) throw todayError;
 
-      const usedToday = (todayRows || []).reduce(
-        (sum, r) => sum + (Number(r.naira_value) || 0),
-        0
-      );
+      const used = (todayRows || [])
+        .filter(r => r.status !== 'refunded' && r.status !== 'rejected')
+        .reduce((s, r) => s + Math.max(0, (Number(r.naira_value) || 0) - (Number(r.wallet_paid) || 0)), 0);
 
-      if (usedToday + priced.naira > dailyCap) {
+      if (used + coinNaira > dailyCap) {
         return res.status(400).json({
           success: false,
-          error: 'Daily redemption limit reached. Try again tomorrow.'
+          error: 'Daily coin redemption limit reached. You can pay with your wallet instead, or try tomorrow.'
         });
       }
     }
 
-    // Deduct coins first; the balance check stops double-taps
-    const { data: updated, error: updateError } = await supabase
-      .from('user_profiles')
-      .update({ coin_balance: balance - priced.coins })
-      .eq('id', user.id)
-      .eq('coin_balance', balance)
-      .select()
-      .maybeSingle();
-
-    if (updateError) throw updateError;
-
-    if (!updated) {
-      return res.status(409).json({
-        success: false,
-        error: 'Balance changed. Please try again.'
-      });
+    // take the money
+    if (split.coins > 0) {
+      try {
+        await debitCoins(user.id, split.coins);
+      } catch (e) {
+        if (e.message === 'INSUFFICIENT_COINS') {
+          return res.status(400).json({ success: false, error: 'Not enough coins' });
+        }
+        throw e;
+      }
     }
 
-    const { error: redemptionError } = await supabase
+    if (split.wallet > 0) {
+      try {
+        await walletAdjust(user.id, -split.wallet, 'purchase', null, priced.label);
+      } catch (e) {
+        if (split.coins > 0) await creditCoins(user.id, split.coins);
+        if (e.message === 'INSUFFICIENT_WALLET') {
+          return res.status(400).json({ success: false, error: 'Not enough wallet balance. Add money first.' });
+        }
+        throw e;
+      }
+    }
+
+    const { data: row, error: insertError } = await supabase
       .from('redemptions')
       .insert([
         {
           user_id: user.id,
           reward_id: reward.id,
-          coins_spent: priced.coins,
+          coins_spent: split.coins,
+          wallet_paid: split.wallet,
           status: 'pending',
           naira_value: priced.naira,
-          details: Object.assign(
-            { label: priced.label },
-            priced.meta,
-            priced.details || {}
-          )
+          details: Object.assign({ label: priced.label }, priced.meta, priced.details || {})
         }
-      ]);
+      ])
+      .select()
+      .maybeSingle();
 
-    if (redemptionError) {
-      await supabase
-        .from('user_profiles')
-        .update({ coin_balance: balance })
-        .eq('id', user.id);
-
-      throw redemptionError;
+    if (insertError || !row) {
+      if (split.coins > 0) await creditCoins(user.id, split.coins);
+      if (split.wallet > 0) await walletAdjust(user.id, split.wallet, 'refund', null, 'Order not saved');
+      throw insertError || new Error('Could not save the order');
     }
+
+    // automatic delivery for airtime and data
+    const auto =
+      (priced.kind === 'airtime' || priced.kind === 'data') &&
+      String(settings.peyflex_auto_enabled).trim() === 'true' &&
+      process.env.PEYFLEX_API_TOKEN;
+
+    if (!auto) {
+      return res.status(200).json({
+        success: true,
+        message: '✅ ' + priced.label + ' request received. It is being processed.'
+      });
+    }
+
+    await supabase.from('redemptions').update({ status: 'processing' }).eq('id', row.id);
+
+    const out = await deliver({
+      kind: priced.kind,
+      networkId: priced.meta.network_id,
+      phone: priced.meta.phone,
+      amount: priced.naira,
+      planCode: priced.meta.plan_code
+    });
+
+    if (out.state === 'delivered') {
+      await supabase
+        .from('redemptions')
+        .update({
+          status: 'completed',
+          provider_reference: out.reference,
+          provider_status: 'delivered',
+          processed_at: new Date().toISOString()
+        })
+        .eq('id', row.id);
+
+      return res.status(200).json({ success: true, message: '✅ ' + priced.label + ' delivered.' });
+    }
+
+    if (out.state === 'failed') {
+      await refundRedemption(row, out.message || 'Provider failed');
+      return res.status(502).json({
+        success: false,
+        error: 'We could not deliver this order. Your coins and wallet money were returned.'
+      });
+    }
+
+    await supabase
+      .from('redemptions')
+      .update({ provider_reference: out.reference, provider_status: 'pending' })
+      .eq('id', row.id);
 
     return res.status(200).json({
       success: true,
-      message: '✅ ' + priced.label + ' request received. It is being processed.',
-      newBalance: updated.coin_balance
+      message: '⏳ ' + priced.label + ' is processing. The status will update shortly.'
     });
   } catch (error) {
     console.error('redeem error:', error);
