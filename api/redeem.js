@@ -139,7 +139,7 @@ export default async function handler(req, res) {
 
     // automatic delivery for airtime and data
     const auto =
-      (priced.kind === 'airtime' || priced.kind === 'data') &&
+      ['airtime', 'data', 'cable', 'electricity'].includes(priced.kind) &&
       String(settings.peyflex_auto_enabled).trim() === 'true' &&
       process.env.PEYFLEX_API_TOKEN;
 
@@ -157,21 +157,29 @@ export default async function handler(req, res) {
       networkId: priced.meta.network_id,
       phone: priced.meta.phone,
       amount: priced.naira,
-      planCode: priced.meta.plan_code
+      planCode: priced.meta.plan_code,
+      identifier: priced.meta.provider_id,
+      iuc: priced.meta.iuc,
+      plan: priced.meta.disco_id,
+      meter: priced.meta.meter,
+      meterType: priced.meta.meter_type
     });
 
     if (out.state === 'delivered') {
-      await supabase
-        .from('redemptions')
-        .update({
-          status: 'completed',
-          provider_reference: out.reference,
-          provider_status: 'delivered',
-          processed_at: new Date().toISOString()
-        })
-        .eq('id', row.id);
+      const upd = {
+        status: 'completed',
+        provider_reference: out.reference,
+        provider_status: 'delivered',
+        processed_at: new Date().toISOString()
+      };
+      if (out.token) upd.details = Object.assign({}, row.details, { token: out.token });
 
-      return res.status(200).json({ success: true, message: '✅ ' + priced.label + ' delivered.' });
+      await supabase.from('redemptions').update(upd).eq('id', row.id);
+
+      return res.status(200).json({
+        success: true,
+        message: '✅ ' + priced.label + ' delivered.' + (out.token ? ' Token: ' + out.token : '')
+      });
     }
 
     if (out.state === 'failed') {
