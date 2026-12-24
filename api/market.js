@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
-import { kindOf, parseNetworks } from './_pricing.js';
+import { kindOf } from './_pricing.js';
+import { airtimeNetworks, dataNetworks } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -19,25 +20,10 @@ export default async function handler(req, res) {
     const settings = await getSettings();
 
     const { data: rewards, error } = await supabase
-      .from('rewards')
-      .select('*')
-      .eq('active', true)
-      .order('id', { ascending: true });
-
+      .from('rewards').select('*').eq('active', true).order('id', { ascending: true });
     if (error) throw error;
 
-    let plans = [];
-    const { data: planRows, error: planError } = await supabase
-      .from('data_plans')
-      .select('id, network, name')
-      .eq('active', true)
-      .order('id', { ascending: true });
-
-    if (planError) {
-      console.error('data_plans error:', planError);
-    } else {
-      plans = planRows || [];
-    }
+    const [airtime, data] = await Promise.all([airtimeNetworks(), dataNetworks()]);
 
     const items = (rewards || []).map(r => {
       const kind = kindOf(r);
@@ -59,8 +45,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       items,
-      plans,
-      networks: parseNetworks(settings)
+      airtime_networks: airtime,
+      data_networks: data
     });
   } catch (error) {
     console.error('market error:', error);
