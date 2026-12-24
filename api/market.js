@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { kindOf } from './_pricing.js';
-import { airtimeNetworks, dataNetworks } from './_peyflex.js';
+import { airtimeNetworks, dataNetworks, cableProviders, electricityPlans } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -23,7 +23,9 @@ export default async function handler(req, res) {
       .from('rewards').select('*').eq('active', true).order('id', { ascending: true });
     if (error) throw error;
 
-    const [airtime, data] = await Promise.all([airtimeNetworks(), dataNetworks()]);
+    const [airtime, data, cable, discos] = await Promise.all([
+      airtimeNetworks(), dataNetworks(), cableProviders(), electricityPlans()
+    ]);
 
     const items = (rewards || []).map(r => {
       const kind = kindOf(r);
@@ -32,6 +34,11 @@ export default async function handler(req, res) {
       if (kind === 'airtime') {
         item.min = num(settings, 'airtime_min_naira', 50);
         item.max = num(settings, 'airtime_max_naira', 1000);
+      }
+
+      if (kind === 'electricity') {
+        item.min = num(settings, 'electricity_min_naira', 500);
+        item.max = num(settings, 'electricity_max_naira', 50000);
       }
 
       if (kind === 'cash') {
@@ -46,7 +53,9 @@ export default async function handler(req, res) {
       success: true,
       items,
       airtime_networks: airtime,
-      data_networks: data
+      data_networks: data,
+      cable_providers: cable,
+      electricity_discos: discos.map(d => ({ id: d.id, name: d.name }))
     });
   } catch (error) {
     console.error('market error:', error);
