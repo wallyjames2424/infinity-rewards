@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orders</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#f8f6f1;color:#1f2937;padding:16px;padding-bottom:60px}
+h1{color:#ff7a00;font-size:24px;margin-bottom:4px}
+a{color:#2563eb}
+.sub{font-size:13px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:10px;border-radius:12px;background:#fff;font-weight:700;font-size:14px;cursor:pointer;border:2px solid transparent}
+.tab.on{border-color:#ff7a00;color:#ff7a00}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.title{font-weight:800;font-size:16px}
+.meta{color:#6b7280;font-size:13px;margin-top:4px;line-height:1.5}
+.box{background:#f9fafb;border-radius:12px;padding:10px;margin-top:10px;font-size:14px;line-height:1.6}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;color:#fff;background:#ff7a00}
+button.green{background:#16a34a}
+button.red{background:#dc2626}
+button.grey{background:#6b7280}
+button.copy{background:#e5e7eb;color:#1f2937;padding:4px 10px;font-size:12px;margin-left:6px}
+button:disabled{opacity:.5}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#fff3df;color:#b45309}
+.badge.completed{background:#dcfce7;color:#15803d}
+.badge.refunded{background:#fee2e2;color:#b91c1c}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9;font-weight:600;max-width:90%}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<h1>📦 Orders</h1>
+<div class="sub"><a href="/">← Back to app</a></div>
+<div class="tabs">
+<div class="tab on" id="t_open" onclick="setGroup('open')">Open</div>
+<div class="tab" id="t_done" onclick="setGroup('done')">Done</div>
+<div class="tab" id="t_refunded" onclick="setGroup('refunded')">Refunded</div>
+</div>
+<div id="list">Loading...</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let group = 'open';
+let armed = null;
+const store = {};
+
+function api(route, payload) {
+  const options = payload === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  };
+  options.headers = Object.assign({}, options.headers, { 'x-telegram-init-data': tg?.initData || '' });
+  return fetch('/api/app?route=' + route, options).then(r => r.json());
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function showMsg(t) {
+  const el = document.getElementById('msg');
+  el.textContent = t;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function money(n) {
+  return Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function copy(text) {
+  navigator.clipboard?.writeText(text);
+  showMsg('Copied: ' + text);
+}
+
+function setGroup(g) {
+  group = g;
+  armed = null;
+  ['open', 'done', 'refunded'].forEach(k => {
+    document.getElementById('t_' + k).classList.toggle('on', k === g);
+  });
+  load();
+}
+
+function copyBtn(v) {
+  return '<button class="copy" onclick="copy(\'' + esc(v).replace(/'/g, '') + '\')">Copy</button>';
+}
+
+function detailsHtml(o) {
+  const d = o.details || {};
+  if (o.kind === 'cash') {
+    return '<div class="box"><b>Send ₦' + money(o.naira_value) + '</b>' + copyBtn(o.naira_value) +
+      '<br>Bank: ' + esc(d.bank) +
+      '<br>Account: ' + esc(d.account_number) + copyBtn(d.account_number) +
+      '<br>Name: ' + esc(d.account_name) + '</div>';
+  }
+  if (o.kind === 'physical') {
+    return '<div class="box">' + esc(d.full_name) + '<br>' + esc(d.phone) + copyBtn(d.phone) +
+      '<br>' + esc(d.address) + '</div>';
+  }
+  if (d.phone) {
+    return '<div class="box">Phone: ' + esc(d.phone) + (d.network_name ? ' • ' + esc(d.network_name) : '') + '</div>';
+  }
+  return '';
+}
+
+function btn(id, action, text, cls) {
+  const key = id + ':' + action;
+  const label = armed === key ? 'Tap again to confirm' : text;
+  return '<button class="' + cls + '" onclick="act(' + id + ',\'' + action + '\')">' + label + '</button>';
+}
+
+async function load() {
+  const list = document.getElementById('list');
+  list.textContent = 'Loading...';
+  try {
+    const d = await api('admin-orders-list&group=' + group);
+    if (!d.success) { list.textContent = 'Access denied: ' + (d.error || ''); return; }
+    if (!d.orders.length) { list.textContent = 'Nothing here.'; return; }
+
+    list.innerHTML = d.orders.map(o => {
+      store[o.id] = o;
+      const open = o.status === 'pending' || o.status === 'processing';
+      const when = o.requested_at ? new Date(o.requested_at).toLocaleString() : '';
+      return '<div class="card">' +
+        '<div class="title">#' + o.id + ' ' + esc(o.label) + '</div>' +
+        '<div class="meta"><span class="badge ' + esc(o.status) + '">' + esc(o.status) + '</span> ' + esc(when) + '</div>' +
+        '<div class="meta">User: ' + esc(o.user.name || '—') + ' (' + esc(o.user.telegram_id || '—') + ')<br>' +
+        'Paid: ' + Number(o.coins_spent).toLocaleString() + ' coins + ₦' + money(o.wallet_paid) + ' wallet</div>' +
+        detailsHtml(o) +
+        (o.provider_reference ? '<div class="meta">Provider ref: ' + esc(o.provider_reference) + '</div>' : '') +
+        (o.failure_reason ? '<div class="meta">Reason: ' + esc(o.failure_reason) + '</div>' : '') +
+        (open ? '<div class="row">' +
+          btn(o.id, 'complete', 'Mark done', 'green') +
+          btn(o.id, 'refund', 'Reject & refund', 'red') +
+          (o.provider_reference ? btn(o.id, 'recheck', 'Check provider', 'grey') : '') +
+          '</div>' : '') +
+        '</div>';
+    }).join('');
+  } catch (e) {
+    list.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function act(id, action) {
+  const key = id + ':' + action;
+  if (action !== 'recheck' && armed !== key) {
+    armed = key;
+    load();
+    return;
+  }
+  armed = null;
+  try {
+    const d = await api('admin-orders-update', { id, action, reason: 'Rejected by admin' });
+    showMsg(d.success ? d.message : (d.error || 'Failed'));
+  } catch (e) {
+    showMsg(e.message);
+  }
+  load();
+}
+
+load();
+</script>
+</body>
+</html>
