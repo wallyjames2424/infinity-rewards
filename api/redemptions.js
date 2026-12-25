@@ -12,6 +12,7 @@ async function settle(rows) {
   for (const r of rows) {
     try {
       if (r.status !== 'processing' || !r.provider_reference) continue;
+      if (r.details && r.details.kind === 'otp') continue;
       if (Date.now() - new Date(r.requested_at).getTime() < 20000) continue;
 
       const s = await checkStatus(r.provider_reference);
