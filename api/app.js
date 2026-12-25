@@ -3,6 +3,7 @@ import * as wallet from './_wallet.js';
 import * as orders from './_orders.js';
 import { adminOtpProbe } from './_otpprobe.js';
 import * as otp from './_otp.js';
+import { offerwallHook } from './_offerwall.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
 
@@ -70,7 +71,8 @@ const ROUTES = {
   'wallet-deposit': wallet.createDeposit,
   'wallet-history': wallet.walletHistory,
   'fx': wallet.fxInfo,
-  'hook-bachs': wallet.bachsWebhook
+  'hook-bachs': wallet.bachsWebhook,
+  'hook-offerwall': offerwallHook
 };
 
 async function readRaw(req) {
