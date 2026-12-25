@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { kindOf } from './_pricing.js';
-import { airtimeNetworks, dataNetworks, cableProviders, electricityPlans } from './_peyflex.js';
+import { airtimeNetworks, dataNetworks, cableProviders, electricityPlans, otpServices } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -23,8 +23,8 @@ export default async function handler(req, res) {
       .from('rewards').select('*').eq('active', true).order('id', { ascending: true });
     if (error) throw error;
 
-    const [airtime, data, cable, discos] = await Promise.all([
-      airtimeNetworks(), dataNetworks(), cableProviders(), electricityPlans()
+    const [airtime, data, cable, discos, otps] = await Promise.all([
+      airtimeNetworks(), dataNetworks(), cableProviders(), electricityPlans(), otpServices()
     ]);
 
     const items = (rewards || []).map(r => {
@@ -55,7 +55,8 @@ export default async function handler(req, res) {
       airtime_networks: airtime,
       data_networks: data,
       cable_providers: cable,
-      electricity_discos: discos.map(d => ({ id: d.id, name: d.name }))
+      electricity_discos: discos.map(d => ({ id: d.id, name: d.name })),
+      otp_services: otps.map(o => ({ id: o.id, name: o.name }))
     });
   } catch (error) {
     console.error('market error:', error);
