@@ -1059,13 +1059,13 @@ function buildFields(item) {
   }
 
   if (k === 'otp') {
+    setTimeout(loadOtpServices, 50);
     return '<div style="color:#6b7280;font-size:13px;margin-bottom:8px;">Valid for about 18 minutes. If no code arrives you are refunded automatically.</div>' +
       fieldBlock(
         'rf_service',
         'Service',
         '<select id="rf_service" style="' + INPUT_STYLE + '" onchange="loadOtpCountries()">' +
-        '<option value="">Select service</option>' +
-        (marketData.otp_services || []).map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('') +
+        '<option value="">Loading services...</option>' +
         '</select>'
       ) +
       fieldBlock(
@@ -1936,6 +1936,28 @@ document.addEventListener('visibilitychange', () => {
 let otpNumbers = [];
 let otpTimer = null;
 let otpArmed = null;
+
+async function loadOtpServices() {
+  const sel = byId('rf_service');
+  if (!sel) return;
+
+  sel.innerHTML = '<option value="">Loading services...</option>';
+
+  try {
+    const r = await fetch('/api/app?route=otp-services', { cache: 'no-store' });
+    const d = await r.json();
+
+    if (!d.success || !d.services || !d.services.length) {
+      sel.innerHTML = '<option value="">' + esc(d.error || 'No services available') + '</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select service</option>' +
+      d.services.map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load services</option>';
+  }
+}
 
 async function loadOtpCountries() {
   const sel = byId('rf_country');
