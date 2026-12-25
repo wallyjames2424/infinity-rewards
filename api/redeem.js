@@ -3,7 +3,7 @@ import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { priceOrder, splitPayment } from './_pricing.js';
 import { debitCoins, creditCoins, walletAdjust, refundRedemption } from './_wallet.js';
-import { deliver } from './_peyflex.js';
+import { deliver, purchaseOtp } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -37,6 +37,11 @@ export default async function handler(req, res) {
     const priced = await priceOrder(reward, body, settings);
     if (!priced.ok) return res.status(400).json({ success: false, error: priced.error });
 
+    const autoOn = String(settings.peyflex_auto_enabled).trim() === 'true' && !!process.env.PEYFLEX_API_TOKEN;
+    if (priced.kind === 'otp' && !autoOn) {
+      return res.status(400).json({ success: false, error: 'Virtual numbers are not available right now.' });
+    }
+
     const rate = Math.max(num(settings, 'coins_per_naira', 100), 0.0001);
     const balCoins = user.coin_balance || 0;
     const balWallet = Number(user.wallet_balance || 0);
@@ -68,19 +73,19 @@ export default async function handler(req, res) {
       ? priced.naira
       : split.coins / rate;
 
-    if (dailyCap > 0 && coinNaira > 0) {
+    if (dailyCap > 0 && coinNaira > 0 && priced.kind !== 'otp') {
       const startOfDay = new Date();
       startOfDay.setUTCHours(0, 0, 0, 0);
 
       const { data: todayRows, error: todayError } = await supabase
         .from('redemptions')
-        .select('naira_value, wallet_paid, status')
+        .select('naira_value, wallet_paid, status, details')
         .eq('user_id', user.id)
         .gte('requested_at', startOfDay.toISOString());
       if (todayError) throw todayError;
 
       const used = (todayRows || [])
-        .filter(r => r.status !== 'refunded' && r.status !== 'rejected')
+        .filter(r => r.status !== 'refunded' && r.status !== 'rejected' && !(r.details && r.details.kind === 'otp'))
         .reduce((s, r) => s + Math.max(0, (Number(r.naira_value) || 0) - (Number(r.wallet_paid) || 0)), 0);
 
       if (used + coinNaira > dailyCap) {
@@ -135,6 +140,41 @@ export default async function handler(req, res) {
       if (split.coins > 0) await creditCoins(user.id, split.coins);
       if (split.wallet > 0) await walletAdjust(user.id, split.wallet, 'refund', null, 'Order not saved');
       throw insertError || new Error('Could not save the order');
+    }
+
+    if (priced.kind === 'otp') {
+      await supabase.from('redemptions').update({ status: 'processing' }).eq('id', row.id);
+
+      const o = await purchaseOtp(priced.meta.service_id, priced.meta.country_id);
+
+      if (o.state === 'waiting') {
+        await supabase
+          .from('redemptions')
+          .update({
+            provider_reference: o.reference,
+            provider_status: 'waiting',
+            details: Object.assign({}, row.details, { phone_number: o.phone, expires_at: o.expires_at })
+          })
+          .eq('id', row.id);
+
+        return res.status(200).json({
+          success: true,
+          message: '✅ Your number is ready. Use it now and the code will appear here.'
+        });
+      }
+
+      if (o.state === 'failed') {
+        await refundRedemption(row, o.message || 'Provider failed');
+        return res.status(502).json({
+          success: false,
+          error: 'We could not get a number right now. Your payment was returned.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: '⏳ Your order is processing. Check back shortly.'
+      });
     }
 
     // automatic delivery for airtime and data
