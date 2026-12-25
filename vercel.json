@@ -1,5 +1,12 @@
 {
   "rewrites": [
-    { "source": "/api/hooks/bachs", "destination": "/api/app?route=hook-bachs" }
+    {
+      "source": "/api/hooks/bachs",
+      "destination": "/api/app?route=hook-bachs"
+    },
+    {
+      "source": "/api/hooks/offerwall",
+      "destination": "/api/app?route=hook-offerwall"
+    }
   ]
 }

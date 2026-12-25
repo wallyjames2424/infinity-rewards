@@ -159,6 +159,9 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 .wallet-bal{font-size:22px;font-weight:800}
 .wallet-add{background:#fff;color:var(--orange-dark);font-weight:700;border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
 #ccySelect option{color:#1f2937}
+#owModal{display:none;position:fixed;inset:0;z-index:9999;background:#111;flex-direction:column}
+#owModal .owbar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#1f2937;color:#fff;font-weight:800}
+#owModal iframe{flex:1;width:100%;border:0;background:#111}
 </style>
 
 </head>
@@ -298,6 +301,8 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 </div>
 <div class="top-icon">⚡</div>
 </div>
+
+<div id="offerwallCard"></div>
 
 <div class="card">
 <div class="card-title">Today's Progress</div>
@@ -739,6 +744,7 @@ async function loadProfile() {
     animateNumber('balance', coins);
     walletNgn = Number(user.wallet_balance || 0);
     coinsNow = coins;
+    profileUserId = user.id;
     renderWalletViews();
     setText('profileCoins', fmt(coins));
     setText('profileXP', fmt(xp));
@@ -848,6 +854,8 @@ async function loadSettings() {
 
     setText('adRewardText', s.ad_reward_coins ? '+' + s.ad_reward_coins + ' Coins' : '—');
     setText('xpRewardText', s.xp_per_checkin ? '+' + s.xp_per_checkin + ' XP' : '—');
+    offerwallCfg = { enabled: String(s.offerwall_enabled).trim() === 'true', key: String(s.offerwall_public_key || '').trim() };
+    renderOfferwallCard();
     if (Number(s.coins_per_naira) > 0) { coinRate = Number(s.coins_per_naira); renderWalletViews(); }
     if (s.deposit_fee_percent) depositCfg.fee = Number(s.deposit_fee_percent);
     if (s.deposit_min_naira) depositCfg.min = Number(s.deposit_min_naira);
@@ -954,6 +962,8 @@ let marketData = { items: [], plans: [], networks: [] };
 let currentItem = null;
 let currentQuote = null;
 var coinRate = 100;
+var offerwallCfg = { enabled: false, key: '' };
+var profileUserId = null;
 var walletNgn = 0;
 var coinsNow = 0;
 var fxState = { country: '', default_currency: 'NGN', rates: {} };
@@ -2253,6 +2263,44 @@ function renderWalletHistory() {
 
 loadFx();
 
+
+/* ---------- Offerwall ---------- */
+
+function renderOfferwallCard() {
+  const box = byId('offerwallCard');
+  if (!box) return;
+
+  if (!offerwallCfg.enabled || !offerwallCfg.key) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML =
+    '<div class="card">' +
+    '<div class="card-title">🎯 Offers &amp; surveys</div>' +
+    '<p style="color:#6b7280;margin-bottom:12px;">Complete offers, games and surveys to earn big coin rewards. Coins arrive a few minutes after an offer is confirmed.</p>' +
+    '<div class="btn primary tap" onclick="openOfferwall()">Open offers</div>' +
+    '</div>';
+}
+
+function openOfferwall() {
+  if (!profileUserId) {
+    showToast('Loading your account, try again in a moment');
+    return;
+  }
+
+  byId('owFrame').src = 'https://offerwall.gg/wall/' + encodeURIComponent(offerwallCfg.key) +
+    '?userId=' + encodeURIComponent(profileUserId);
+  byId('owModal').style.display = 'flex';
+}
+
+function closeOfferwall() {
+  byId('owModal').style.display = 'none';
+  byId('owFrame').src = 'about:blank';
+  loadProfile();
+  setTimeout(loadProfile, 8000);
+}
+
 /* ---------- Toast ---------- */
 
 let toastTimer = null;
@@ -2301,6 +2349,10 @@ function showToast(message) {
 </div>
 </div>
 
+<div id="owModal">
+<div class="owbar"><div>🎯 Offers &amp; surveys</div><div onclick="closeOfferwall()" style="cursor:pointer;padding:4px 12px;font-size:20px;">✕ Close</div></div>
+<iframe id="owFrame" title="Offers" src="about:blank"></iframe>
+</div>
 <div id="toast"></div>
 
 </body>
