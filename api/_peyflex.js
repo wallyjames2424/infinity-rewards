@@ -248,7 +248,7 @@ export async function rawRequest(path, method, bodyObj) {
 export async function otpServices() {
   try {
     return await cached('otpservices', 600000, async () => {
-      const r = await pfFetch('/api/otp/services/');
+      const r = await pfFetch('/api/otp/services/', { headers: authHeaders() });
       const list = r.json && r.json.services;
       if (!Array.isArray(list) || !list.length) throw new Error('none');
       return list.map(x => ({
@@ -265,7 +265,10 @@ export async function otpServices() {
 
 export async function otpCountries(serviceId) {
   return cached('otpcountries:' + serviceId, 300000, async () => {
-    const r = await pfFetch('/api/otp/countries/?service_id=' + encodeURIComponent(serviceId));
+    const r = await pfFetch(
+      '/api/otp/countries/?service_id=' + encodeURIComponent(serviceId),
+      { headers: authHeaders() }
+    );
     const list = r.json && r.json.countries;
     if (!Array.isArray(list)) throw new Error('Could not load countries');
     return list.map(x => ({
@@ -280,7 +283,8 @@ export async function otpCountries(serviceId) {
 export async function otpPrice(serviceId, countryId) {
   try {
     const r = await pfFetch(
-      '/api/otp/price/?service_id=' + encodeURIComponent(serviceId) + '&country_id=' + encodeURIComponent(countryId)
+      '/api/otp/price/?service_id=' + encodeURIComponent(serviceId) + '&country_id=' + encodeURIComponent(countryId),
+      { headers: authHeaders() }
     );
     const j = r.json || {};
     const price = Number(j.price_ngn);
