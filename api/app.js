@@ -64,6 +64,7 @@ const ROUTES = {
   'otp-list': otp.otpList,
   'otp-cancel': otp.otpCancel,
   'otp-countries': otp.otpCountriesRoute,
+  'otp-services': otp.otpServicesRoute,
   'shop-plans': shopPlans,
   'shop-cable-plans': shopCablePlans,
   'wallet-deposit': wallet.createDeposit,

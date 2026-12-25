@@ -151,3 +151,19 @@ export async function otpCountriesRoute(req, res) {
     return fail(res, 502, 'Could not load countries');
   }
 }
+
+export async function otpServicesRoute(req, res) {
+  const tgUser = verifyTelegram(req);
+  if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
+
+  const services = await otpServices();
+
+  if (!services.length) {
+    return fail(res, 502, 'Services are unavailable right now. Try again shortly.');
+  }
+
+  return res.status(200).json({
+    success: true,
+    services: services.map(s => ({ id: s.id, name: s.name }))
+  });
+}
