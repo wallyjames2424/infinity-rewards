@@ -350,6 +350,8 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
 </div>
 
+<div id="otpBox"></div>
+
 </div>
 
 <!-- DAILY HUB -->
@@ -849,6 +851,7 @@ function showPage(page) {
   });
 
   if (page === 'hubPage') loadHub();
+  if (page === 'marketplacePage') loadOtp();
   maybeShowPopupAd(page);
 }
 
@@ -915,9 +918,10 @@ async function dailyCheckin() {
 
 /* ---------- Rewards ---------- */
 
-const KIND_ICONS = { cable: '📺', electricity: '💡', airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
-const KIND_STYLE = { cable: 'g-blue', electricity: 'g-orange', airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
+const KIND_ICONS = { otp: '📱', cable: '📺', electricity: '💡', airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const KIND_STYLE = { otp: 'g-purple', cable: 'g-blue', electricity: 'g-orange', airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
 const KIND_SUB = {
+  otp: 'Receive SMS codes for sign-ups',
   cable: 'DStv, GOtv and Startimes',
   electricity: 'Prepaid and postpaid meters',
   airtime: 'Top up your phone',
@@ -976,6 +980,7 @@ async function loadMarket() {
       airtime_networks: result.airtime_networks || [],
       data_networks: result.data_networks || [],
       cable_providers: result.cable_providers || [],
+      otp_services: result.otp_services || [],
       electricity_discos: result.electricity_discos || []
     };
 
@@ -1050,6 +1055,24 @@ function buildFields(item) {
         'Data plan',
         '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
         '<option value="">Select a network first</option></select>'
+      );
+  }
+
+  if (k === 'otp') {
+    return '<div style="color:#6b7280;font-size:13px;margin-bottom:8px;">Valid for about 18 minutes. If no code arrives you are refunded automatically.</div>' +
+      fieldBlock(
+        'rf_service',
+        'Service',
+        '<select id="rf_service" style="' + INPUT_STYLE + '" onchange="loadOtpCountries()">' +
+        '<option value="">Select service</option>' +
+        (marketData.otp_services || []).map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('') +
+        '</select>'
+      ) +
+      fieldBlock(
+        'rf_country',
+        'Country',
+        '<select id="rf_country" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select a service first</option></select>'
       );
   }
 
@@ -1234,6 +1257,11 @@ function collectPayload() {
     p.planCode = v('rf_plan');
   }
 
+  if (k === 'otp') {
+    p.serviceId = Number(v('rf_service'));
+    p.countryId = Number(v('rf_country'));
+  }
+
   if (k === 'cable') {
     p.provider = v('rf_provider');
     p.iuc = v('rf_iuc');
@@ -1402,6 +1430,7 @@ async function confirmRedeem() {
     closeRedeem();
     loadProfile();
     loadRedemptions();
+    loadOtp();
   } catch (e) {
     showQuoteMessage(e.message, true);
   } finally {
@@ -1897,8 +1926,158 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     loadProfile();
     setTimeout(loadProfile, 5000);
+    if (otpNumbers.some(n => n.status === 'processing')) loadOtp();
   }
 });
+
+
+/* ---------- Virtual numbers ---------- */
+
+let otpNumbers = [];
+let otpTimer = null;
+let otpArmed = null;
+
+async function loadOtpCountries() {
+  const sel = byId('rf_country');
+  const svc = byId('rf_service');
+  if (!sel || !svc) return;
+
+  resetQuote();
+
+  if (!svc.value) {
+    sel.innerHTML = '<option value="">Select a service first</option>';
+    return;
+  }
+
+  sel.innerHTML = '<option value="">Loading countries...</option>';
+
+  try {
+    const r = await fetch('/api/app?route=otp-countries&service=' + encodeURIComponent(svc.value));
+    const d = await r.json();
+
+    if (!d.success || !d.countries || !d.countries.length) {
+      sel.innerHTML = '<option value="">No countries available</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select a country</option>' +
+      d.countries.map(c =>
+        '<option value="' + esc(c.id) + '">' + esc(c.flag + ' ' + c.name + ' — ₦' + fmt(c.price)) + '</option>'
+      ).join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load countries</option>';
+  }
+}
+
+async function loadOtp() {
+  try {
+    const r = await fetch('/api/app?route=otp-list');
+    const d = await r.json();
+    if (d.success) {
+      otpNumbers = d.numbers || [];
+      renderOtp();
+    }
+  } catch (e) {}
+  scheduleOtp();
+}
+
+function scheduleOtp() {
+  clearTimeout(otpTimer);
+  const waiting = otpNumbers.some(n => n.status === 'processing');
+  const page = byId('marketplacePage');
+  const onMarket = page && page.classList.contains('active-page');
+  if (waiting && onMarket && !document.hidden) otpTimer = setTimeout(loadOtp, 5000);
+}
+
+function secondsLeft(iso) {
+  if (!iso) return 0;
+  return Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+}
+
+function fmtLeft(sec) {
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+
+function renderOtp() {
+  const box = byId('otpBox');
+  if (!box) return;
+
+  const list = otpNumbers.filter(n => n.status === 'processing' || n.status === 'completed' || n.status === 'refunded');
+
+  if (!list.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = '<div class="card"><div class="card-title">📱 My numbers</div>' +
+    list.map((n, i) => {
+      const idx = otpNumbers.indexOf(n);
+      let body = '';
+
+      if (n.status === 'refunded') {
+        body = '<div style="color:#6b7280;font-weight:600;">↩️ No code arrived. Refunded.</div>';
+      } else {
+        if (n.phone) {
+          body += '<div class="row-between" style="margin:6px 0;">' +
+            '<div style="font-size:20px;font-weight:800;">' + esc(n.phone) + '</div>' +
+            '<div class="btn tap" style="flex:none;padding:8px 14px;font-size:14px;" onclick="copyOtp(' + idx + ', \'phone\')">Copy</div></div>';
+        }
+
+        if (n.status === 'completed' && n.code) {
+          body += '<div class="row-between" style="margin:6px 0;">' +
+            '<div style="font-size:26px;font-weight:800;color:#15803d;letter-spacing:2px;">' + esc(n.code) + '</div>' +
+            '<div class="btn tap" style="flex:none;padding:8px 14px;font-size:14px;" onclick="copyOtp(' + idx + ', \'code\')">Copy code</div></div>';
+          if (n.text) body += '<div style="color:#6b7280;font-size:13px;">' + esc(n.text) + '</div>';
+        } else {
+          body += '<div style="font-weight:600;">⏳ Waiting for the SMS' +
+            (n.expires_at ? ' • <span class="otpLeft" data-exp="' + esc(n.expires_at) + '">' + fmtLeft(secondsLeft(n.expires_at)) + '</span> left' : '') +
+            '</div>' +
+            '<div class="btn tap" style="margin-top:10px;" onclick="cancelOtpNumber(' + Number(n.id) + ')">' +
+            (otpArmed === n.id ? 'Tap again to cancel' : 'Cancel & refund') + '</div>';
+        }
+      }
+
+      return '<div style="border-top:1px solid #f1f1f1;padding-top:10px;margin-top:10px;">' +
+        '<div style="font-weight:700;">' + esc(n.label) + '</div>' + body + '</div>';
+    }).join('') + '</div>';
+}
+
+function copyOtp(idx, what) {
+  const n = otpNumbers[idx];
+  if (!n) return;
+  const value = what === 'code' ? n.code : n.phone;
+  copyText(value);
+  showToast('✅ Copied: ' + value);
+}
+
+async function cancelOtpNumber(id) {
+  if (otpArmed !== id) {
+    otpArmed = id;
+    renderOtp();
+    return;
+  }
+  otpArmed = null;
+
+  try {
+    const r = await fetch('/api/app?route=otp-cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    showToast(d.success ? '✅ ' + d.message : (d.error || 'Could not cancel'));
+    loadProfile();
+  } catch (e) {
+    showToast(e.message);
+  }
+  loadOtp();
+}
+
+setInterval(() => {
+  document.querySelectorAll('.otpLeft').forEach(el => {
+    el.textContent = fmtLeft(secondsLeft(el.getAttribute('data-exp')));
+  });
+}, 1000);
 
 /* ---------- Toast ---------- */
 
