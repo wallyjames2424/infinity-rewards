@@ -92,7 +92,13 @@ export async function refundRedemption(row, reason) {
   try {
     if (Number(row.coins_spent) > 0) await creditCoins(row.user_id, Number(row.coins_spent));
     if (Number(row.wallet_paid) > 0) {
-      await walletAdjust(row.user_id, Number(row.wallet_paid), 'refund', 'red_' + row.id, 'Refund');
+      await walletAdjust(
+        row.user_id,
+        Number(row.wallet_paid),
+        'refund',
+        'red_' + row.id,
+        'Refund: ' + ((row.details && row.details.label) || 'order')
+      );
     }
   } catch (e) {
     console.error('REFUND FAILED, fix manually for redemption ' + row.id + ':', e);
@@ -277,4 +283,105 @@ export async function bachsWebhook(req, res) {
     console.error('bachs webhook error:', error);
     return fail(res, 500, error.message);
   }
+}
+
+
+/* ---------------- history and currency display ---------------- */
+
+export async function walletHistory(req, res) {
+  try {
+    const tgUser = verifyTelegram(req);
+    if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
+
+    const { data: user, error: userError } = await supabase
+      .from('user_profiles').select('id').eq('telegram_id', tgUser.id).maybeSingle();
+    if (userError) throw userError;
+    if (!user) return res.status(200).json({ success: true, items: [] });
+
+    const { data: rows, error } = await supabase
+      .from('wallet_ledger')
+      .select('id, kind, amount, balance_after, note, created_at')
+      .eq('user_id', user.id)
+      .order('id', { ascending: false })
+      .limit(30);
+    if (error) throw error;
+
+    const since = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+    const { data: pending } = await supabase
+      .from('wallet_deposits')
+      .select('id, amount, created_at')
+      .eq('user_id', user.id)
+      .eq('status', 'pending')
+      .gte('created_at', since)
+      .order('id', { ascending: false })
+      .limit(3);
+
+    const items = (pending || []).map(d => ({
+      id: 'p' + d.id,
+      kind: 'deposit',
+      amount: Number(d.amount),
+      note: 'Deposit',
+      created_at: d.created_at,
+      pending: true
+    })).concat((rows || []).map(r => ({
+      id: r.id,
+      kind: r.kind,
+      amount: Number(r.amount),
+      balance_after: Number(r.balance_after),
+      note: r.note || '',
+      created_at: r.created_at,
+      pending: false
+    })));
+
+    return res.status(200).json({ success: true, items });
+  } catch (error) {
+    console.error('wallet-history error:', error);
+    return fail(res, 500, error.message);
+  }
+}
+
+const FX_CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'INR', 'AED', 'XOF'];
+
+const COUNTRY_CCY = {
+  NG: 'NGN', GH: 'GHS', KE: 'KES', ZA: 'ZAR', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD',
+  IN: 'INR', AE: 'AED', SN: 'XOF', CI: 'XOF', BJ: 'XOF', TG: 'XOF', ML: 'XOF', BF: 'XOF', NE: 'XOF',
+  DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', IE: 'EUR', PT: 'EUR', BE: 'EUR',
+  AT: 'EUR', FI: 'EUR', GR: 'EUR'
+};
+
+let fxCache = null;
+
+async function getRates() {
+  if (fxCache && Date.now() - fxCache.at < 6 * 3600 * 1000) return fxCache.rates;
+
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/NGN');
+    const j = await r.json();
+    if (j && j.result === 'success' && j.rates) {
+      const rates = {};
+      FX_CURRENCIES.forEach(c => {
+        if (Number(j.rates[c]) > 0) rates[c] = Number(j.rates[c]);
+      });
+      fxCache = { at: Date.now(), rates };
+      return rates;
+    }
+  } catch (e) {}
+
+  return fxCache ? fxCache.rates : {};
+}
+
+export async function fxInfo(req, res) {
+  const tgUser = verifyTelegram(req);
+  if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
+
+  const country = String(req.headers['x-vercel-ip-country'] || '').toUpperCase();
+  const rates = await getRates();
+  const wanted = COUNTRY_CCY[country] || 'NGN';
+
+  return res.status(200).json({
+    success: true,
+    country,
+    default_currency: rates[wanted] ? wanted : 'NGN',
+    rates
+  });
 }
