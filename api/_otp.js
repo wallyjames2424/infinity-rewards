@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { refundRedemption } from './_wallet.js';
-import { otpStatus, cancelOtp, otpServices, otpCountries } from './_peyflex.js';
+import { otpStatus, cancelOtp, otpServices, otpCountries, rawRequest } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -159,7 +159,14 @@ export async function otpServicesRoute(req, res) {
   const services = await otpServices();
 
   if (!services.length) {
-    return fail(res, 502, 'Services are unavailable right now. Try again shortly.');
+    let why = '';
+    try {
+      const probe = await rawRequest('/api/otp/services/', 'GET', null);
+      why = ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
+    } catch (e) {
+      why = ' (' + String(e.message).slice(0, 60) + ')';
+    }
+    return fail(res, 502, 'Services unavailable' + why);
   }
 
   return res.status(200).json({
