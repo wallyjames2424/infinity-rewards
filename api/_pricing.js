@@ -1,12 +1,13 @@
 import { num } from './_settings.js';
 import {
   airtimeNetworks, dataNetworks, dataPlans,
-  cableProviders, cablePlans, electricityPlans, verifyCable, verifyMeter
+  cableProviders, cablePlans, electricityPlans, verifyCable, verifyMeter,
+  otpServices, otpPrice
 } from './_peyflex.js';
 
 export function kindOf(reward) {
   const t = String(reward.type || '').trim().toLowerCase();
-  if (['airtime', 'data', 'cash', 'physical', 'cable', 'electricity'].includes(t)) return t;
+  if (['airtime', 'data', 'cash', 'physical', 'cable', 'electricity', 'otp'].includes(t)) return t;
   return 'fixed';
 }
 
@@ -153,6 +154,23 @@ export async function priceOrder(reward, input, settings) {
     meta.customer_name = v.name;
     label = disco.name + ' ' + meterType + ' ₦' + amount +
       (v.name && v.name.toUpperCase() !== 'UNKNOWN' ? ' for ' + v.name : ' (meter ' + meter + ')');
+  } else if (kind === 'otp') {
+    const services = await otpServices();
+    const sid = Math.floor(Number(input.serviceId));
+    const cid = Math.floor(Number(input.countryId));
+    const svc = services.find(x => x.id === sid);
+    if (!svc) return fail('Choose a service');
+    if (!(cid > 0)) return fail('Choose a country');
+
+    const p = await otpPrice(sid, cid);
+    if (!p) return fail('That number is not available right now');
+
+    naira = p.price;
+    meta.service_id = sid;
+    meta.country_id = cid;
+    meta.service_name = p.service_name || svc.name;
+    meta.country_name = p.country_name;
+    label = (p.service_name || svc.name) + ' number (' + p.country_name + ')';
   } else if (kind === 'cash') {
     const min = num(settings, 'cash_min_naira', 500);
     const max = num(settings, 'cash_max_naira', 5000);
