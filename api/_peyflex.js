@@ -242,3 +242,128 @@ export async function rawRequest(path, method, bodyObj) {
     clearTimeout(timer);
   }
 }
+
+/* ---------------- virtual numbers (OTP) ---------------- */
+
+export async function otpServices() {
+  try {
+    return await cached('otpservices', 600000, async () => {
+      const r = await pfFetch('/api/otp/services/');
+      const list = r.json && r.json.services;
+      if (!Array.isArray(list) || !list.length) throw new Error('none');
+      return list.map(x => ({
+        id: Number(x.id),
+        name: String(x.name),
+        price: Number(x.price_ngn) || 0,
+        featured: !!x.is_featured
+      }));
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+export async function otpCountries(serviceId) {
+  return cached('otpcountries:' + serviceId, 300000, async () => {
+    const r = await pfFetch('/api/otp/countries/?service_id=' + encodeURIComponent(serviceId));
+    const list = r.json && r.json.countries;
+    if (!Array.isArray(list)) throw new Error('Could not load countries');
+    return list.map(x => ({
+      id: Number(x.id),
+      name: String(x.name),
+      flag: String(x.flag || ''),
+      price: Number(x.price_ngn) || 0
+    }));
+  });
+}
+
+export async function otpPrice(serviceId, countryId) {
+  try {
+    const r = await pfFetch(
+      '/api/otp/price/?service_id=' + encodeURIComponent(serviceId) + '&country_id=' + encodeURIComponent(countryId)
+    );
+    const j = r.json || {};
+    const price = Number(j.price_ngn);
+    if (String(j.status).toUpperCase() !== 'SUCCESS' || !(price > 0)) return null;
+    return {
+      price,
+      service_name: String(j.service_name || ''),
+      country_name: String(j.country_name || '')
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function purchaseOtp(serviceId, countryId) {
+  try {
+    const r = await pfFetch(
+      '/api/otp/purchase/',
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ service_id: Number(serviceId), country_id: Number(countryId) })
+      },
+      25000
+    );
+    const j = r.json || {};
+    const status = String(j.status || '').toUpperCase();
+
+    if (status === 'SUCCESS' && j.reference) {
+      return {
+        state: 'waiting',
+        reference: String(j.reference),
+        phone: String(j.phone_number || ''),
+        expires_at: j.expires_at || null
+      };
+    }
+    if (status === 'FAILED' || (r.status >= 400 && r.status < 500)) {
+      return { state: 'failed', message: j.message || j.detail || 'Could not get a number' };
+    }
+    return { state: 'pending' };
+  } catch (e) {
+    return { state: 'pending' };
+  }
+}
+
+export async function otpStatus(reference) {
+  try {
+    const r = await pfFetch('/api/otp/status/' + encodeURIComponent(reference) + '/', { headers: authHeaders() }, 15000);
+    const a = r.json && r.json.activation;
+    if (!a) return { state: 'unknown' };
+
+    const code = String(a.otp_code || '').trim();
+    const st = String(a.status || '').toLowerCase();
+    const base = {
+      code,
+      text: String(a.full_text || ''),
+      phone: String(a.phone_number || ''),
+      expires_at: a.expires_at || null,
+      remaining: Number(a.time_remaining_seconds) || 0,
+      can_cancel: !!a.can_cancel
+    };
+
+    if (code) return Object.assign({ state: 'received' }, base);
+    if (a.refunded === true || ['refunded', 'cancelled', 'canceled', 'expired', 'failed', 'timeout'].includes(st)) {
+      return Object.assign({ state: 'ended' }, base);
+    }
+    return Object.assign({ state: 'waiting' }, base);
+  } catch (e) {
+    return { state: 'unknown' };
+  }
+}
+
+export async function cancelOtp(reference) {
+  try {
+    const r = await pfFetch(
+      '/api/otp/cancel/' + encodeURIComponent(reference) + '/',
+      { method: 'POST', headers: authHeaders() },
+      15000
+    );
+    const j = r.json || {};
+    if (String(j.status).toUpperCase() === 'SUCCESS') return { ok: true };
+    return { ok: false, message: j.message || j.detail || 'Could not cancel' };
+  } catch (e) {
+    return { ok: false, message: 'Could not reach the provider' };
+  }
+}
