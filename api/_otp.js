@@ -162,7 +162,9 @@ export async function otpServicesRoute(req, res) {
     let why = '';
     try {
       const probe = await rawRequest('/api/otp/services/', 'GET', null);
-      why = ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
+      why = String(probe.body).indexOf('Just a moment') !== -1
+        ? ' (the provider is temporarily blocking requests)'
+        : ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
     } catch (e) {
       why = ' (' + String(e.message).slice(0, 60) + ')';
     }

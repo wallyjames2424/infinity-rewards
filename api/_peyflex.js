@@ -8,15 +8,20 @@ function authHeaders() {
   return {
     Authorization: 'Token ' + (process.env.PEYFLEX_API_TOKEN || ''),
     'Content-Type': 'application/json',
-    Accept: 'application/json'
+    Accept: 'application/json',
+    'User-Agent': UA
   };
 }
 
-async function pfFetch(path, options, timeoutMs) {
+const UA = 'InfinityRewards/1.0 (+https://infinity-rewards-sigma.vercel.app)';
+
+async function pfFetchOnce(path, options, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || 15000);
   try {
-    const r = await fetch(base() + path, Object.assign({}, options, { signal: ctrl.signal }));
+    const opts = Object.assign({}, options, { signal: ctrl.signal });
+    opts.headers = Object.assign({ 'User-Agent': UA, Accept: 'application/json' }, (options && options.headers) || {});
+    const r = await fetch(base() + path, opts);
     const text = await r.text();
     let json = null;
     try { json = JSON.parse(text); } catch (e) {}
@@ -26,12 +31,29 @@ async function pfFetch(path, options, timeoutMs) {
   }
 }
 
+async function pfFetch(path, options, timeoutMs) {
+  const r = await pfFetchOnce(path, options, timeoutMs);
+  const method = String((options && options.method) || 'GET').toUpperCase();
+
+  // Only repeat safe reads when we got a block page instead of JSON
+  if (method === 'GET' && !r.json && (r.status === 403 || r.status === 503 || r.status === 429)) {
+    await new Promise(res => setTimeout(res, 800));
+    return pfFetchOnce(path, options, timeoutMs);
+  }
+  return r;
+}
+
 async function cached(key, ttlMs, loader) {
   const hit = cache[key];
   if (hit && Date.now() - hit.at < ttlMs) return hit.value;
-  const value = await loader();
-  cache[key] = { at: Date.now(), value };
-  return value;
+  try {
+    const value = await loader();
+    cache[key] = { at: Date.now(), value };
+    return value;
+  } catch (e) {
+    if (hit) return hit.value;
+    throw e;
+  }
 }
 
 export async function airtimeNetworks() {
