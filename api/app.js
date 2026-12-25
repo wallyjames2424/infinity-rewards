@@ -68,6 +68,8 @@ const ROUTES = {
   'shop-plans': shopPlans,
   'shop-cable-plans': shopCablePlans,
   'wallet-deposit': wallet.createDeposit,
+  'wallet-history': wallet.walletHistory,
+  'fx': wallet.fxInfo,
   'hook-bachs': wallet.bachsWebhook
 };
 
