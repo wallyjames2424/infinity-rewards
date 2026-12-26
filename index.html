@@ -22,7 +22,6 @@
   };
 })();
 </script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <script src='//libtl.com/sdk.js'
 data-zone='12464354'
 data-sdk='show_12464354'>
@@ -199,7 +198,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 </div>
 <div class="hero-actions">
 <button type="button" class="hero-btn tap" onclick="watchAd()">▶ Watch ad</button>
-<button type="button" class="hero-btn ghost tap" onclick="showPage('marketplacePage')">🎁 Redeem</button>
+<button type="button" class="hero-btn ghost tap" onclick="showPage('marketplacePage')">🛍️ Shop</button>
 </div>
 </div>
 
@@ -332,12 +331,6 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="earn-reward" id="xpRewardText">—</div>
 </div>
 
-<div class="earn-row" id="sponsoredSoon">
-<div class="tile-ic g-purple">📢</div>
-<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div>
-</div>
-
-<div class="card" id="sponsoredTaskBox" style="display:none;"></div>
 
 </div>
 
@@ -348,7 +341,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="top-icon">🎁</div>
 <div class="brand">
 <div class="brand-title">Marketplace</div>
-<div class="brand-subtitle">REDEEM YOUR COINS</div>
+<div class="brand-subtitle">SHOP WITH COINS OR WALLET</div>
 </div>
 <div class="top-icon">🛒</div>
 </div>
@@ -464,7 +457,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <p>Member status: <strong id="memberStatus">—</strong></p>
 <p style="margin-top:6px;">Wallet balance: <strong id="profileWallet">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
-<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a><br><br><a href="/admin-probe.html" style="color:#ff7a00;font-weight:700;">🔧 Peyflex tester</a>
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a>
 </div>
 </div>
 
@@ -569,74 +562,6 @@ const adSessionStart = Date.now();
 let adLastAt = 0;
 let adCount = 0;
 
-const adsgramCfg = {
-  provider: 'monetag',
-  interBlock: '',
-  taskEnabled: false,
-  taskBlock: ''
-};
-let adsgramInter = null;
-let adAltToggle = false;
-let adsgramTaskReady = false;
-
-async function loadAdSettings() {
-  try {
-    const r = await fetch('/api/settings');
-    const d = await r.json();
-    if (d.success && d.settings) {
-      const s = d.settings;
-      adSettings.enabled = String(s.popup_ads_enabled).trim() === 'true';
-      adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
-      adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
-      adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
-
-      adsgramCfg.provider = String(s.popup_provider || 'monetag').trim();
-      adsgramCfg.interBlock = String(s.adsgram_interstitial_block || '').trim();
-      adsgramCfg.taskEnabled = String(s.adsgram_task_enabled).trim() === 'true';
-      adsgramCfg.taskBlock = String(s.adsgram_task_block || '').trim();
-    }
-  } catch (e) {}
-  initAdsgramTask();
-}
-
-function initAdsgramTask() {
-  const box = byId('sponsoredTaskBox');
-  const soon = byId('sponsoredSoon');
-  if (!box || adsgramTaskReady) return;
-  if (!adsgramCfg.taskEnabled) return;
-  if (adsgramCfg.taskBlock.indexOf('task-') !== 0) return;
-
-  const el = document.createElement('adsgram-task');
-  el.setAttribute('data-block-id', adsgramCfg.taskBlock);
-  el.setAttribute('data-debug', 'false');
-  el.addEventListener('reward', claimAdsgramTask);
-
-  box.innerHTML = '';
-  box.appendChild(el);
-  box.style.display = 'block';
-  if (soon) soon.style.display = 'none';
-  adsgramTaskReady = true;
-}
-
-async function claimAdsgramTask() {
-  try {
-    const response = await fetch('/api/adsgram-task', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      loadProfile();
-      showToast('✅ Task reward: +' + result.reward + ' ' + result.type);
-    } else {
-      showToast(result.error || 'Could not credit task');
-    }
-  } catch (e) {
-    showToast(e.message);
-  }
-}
 
 function adDebug(msg) {
   const link = byId('adminLink');
@@ -669,32 +594,18 @@ function fireMonetagInterstitial() {
   }
 }
 
-function fireAdsgramInterstitial() {
+async function loadAdSettings() {
   try {
-    if (!window.Adsgram) return false;
-    if (adsgramCfg.interBlock.indexOf('int-') !== 0) return false;
-
-    if (!adsgramInter) {
-      adsgramInter = window.Adsgram.init({ blockId: adsgramCfg.interBlock });
+    const r = await fetch('/api/settings');
+    const d = await r.json();
+    if (d.success && d.settings) {
+      const s = d.settings;
+      adSettings.enabled = String(s.popup_ads_enabled).trim() === 'true';
+      adSettings.gapMin = Number(s.popup_ad_gap_minutes) || 3;
+      adSettings.maxPerSession = Number(s.popup_ad_max_per_session) || 4;
+      adSettings.firstDelaySec = Number(s.popup_ad_first_delay_seconds) || 45;
     }
-
-    adsgramInter.show().catch(() => fireMonetagInterstitial());
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function fireInterstitial() {
-  let provider = adsgramCfg.provider;
-
-  if (provider === 'alternate') {
-    adAltToggle = !adAltToggle;
-    provider = adAltToggle ? 'adsgram' : 'monetag';
-  }
-
-  if (provider === 'adsgram' && fireAdsgramInterstitial()) return;
-  fireMonetagInterstitial();
+  } catch (e) {}
 }
 
 function maybeShowPopupAd(pageId) {
@@ -708,7 +619,7 @@ function maybeShowPopupAd(pageId) {
 
   adLastAt = now;
   adCount++;
-  fireInterstitial();
+  fireMonetagInterstitial();
 }
 
 window.addEventListener('load', loadAdSettings);
@@ -955,7 +866,7 @@ const KIND_SUB = {
   data: 'Browse data bundles',
   cash: 'Paid into your bank account',
   physical: 'Delivered to your address',
-  fixed: 'Tap to redeem'
+  fixed: 'Tap to buy'
 };
 const INPUT_STYLE =
   'width:100%;padding:12px;border:1px solid #e5e7eb;border-radius:12px;font-size:16px;';
@@ -992,7 +903,7 @@ function renderFeatured(items) {
       <div class="reward-ic ${KIND_STYLE[i.kind] || 'g-purple'}">${KIND_ICONS[i.kind] || '🎁'}</div>
       <div class="reward-info">
         <div class="reward-name">${esc(i.name)}</div>
-        <div class="reward-sub">${esc(KIND_SUB[i.kind] || 'Tap to redeem')}</div>
+        <div class="reward-sub">${esc(KIND_SUB[i.kind] || 'Tap to buy')}</div>
       </div>
       <div class="reward-go">›</div>
     </div>
@@ -1039,9 +950,9 @@ function renderMarket() {
       <div class="reward-ic ${KIND_STYLE[item.kind] || 'g-purple'}">${KIND_ICONS[item.kind] || '🎁'}</div>
       <div class="reward-info">
         <div class="reward-name">${esc(item.name)}</div>
-        <div class="reward-sub">${esc(KIND_SUB[item.kind] || 'Tap to redeem')}</div>
+        <div class="reward-sub">${esc(KIND_SUB[item.kind] || 'Tap to buy')}</div>
       </div>
-      <div class="reward-go">Redeem ›</div>
+      <div class="reward-go">${item.kind === 'cash' ? 'Redeem' : 'Buy'} ›</div>
     </div>
   `).join('');
 }
