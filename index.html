@@ -373,6 +373,8 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 
 <div id="otpBox"></div>
 
+<div id="esimBox"></div>
+
 <div id="walletHistory"></div>
 
 </div>
@@ -875,7 +877,7 @@ function showPage(page) {
   });
 
   if (page === 'hubPage') loadHub();
-  if (page === 'marketplacePage') { loadOtp(); loadWalletHistory(); }
+  if (page === 'marketplacePage') { loadOtp(); loadEsims(); loadWalletHistory(); }
   maybeShowPopupAd(page);
 }
 
@@ -942,9 +944,10 @@ async function dailyCheckin() {
 
 /* ---------- Rewards ---------- */
 
-const KIND_ICONS = { otp: '📱', cable: '📺', electricity: '💡', airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
-const KIND_STYLE = { otp: 'g-purple', cable: 'g-blue', electricity: 'g-orange', airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
+const KIND_ICONS = { esim: '🌍', otp: '📱', cable: '📺', electricity: '💡', airtime: '📶', data: '🌐', cash: '💵', physical: '🎁', fixed: '🎁' };
+const KIND_STYLE = { esim: 'g-blue', otp: 'g-purple', cable: 'g-blue', electricity: 'g-orange', airtime: 'g-orange', data: 'g-blue', cash: 'g-green', physical: 'g-purple', fixed: 'g-purple' };
 const KIND_SUB = {
+  esim: 'Travel data eSIM for many countries',
   otp: 'Receive SMS codes for sign-ups',
   cable: 'DStv, GOtv and Startimes',
   electricity: 'Prepaid and postpaid meters',
@@ -1087,6 +1090,23 @@ function buildFields(item) {
         'Data plan',
         '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
         '<option value="">Select a network first</option></select>'
+      );
+  }
+
+  if (k === 'esim') {
+    setTimeout(loadEsimDestinations, 50);
+    return '<div style="color:#6b7280;font-size:13px;margin-bottom:8px;">Data-only travel eSIM. Your phone must support eSIM. An eSIM cannot be cancelled once bought.</div>' +
+      fieldBlock(
+        'rf_country',
+        'Destination',
+        '<select id="rf_country" style="' + INPUT_STYLE + '" onchange="loadEsimPlans()">' +
+        '<option value="">Loading destinations...</option></select>'
+      ) +
+      fieldBlock(
+        'rf_plan',
+        'Package',
+        '<select id="rf_plan" style="' + INPUT_STYLE + '" onchange="resetQuote()">' +
+        '<option value="">Select a destination first</option></select>'
       );
   }
 
@@ -1289,6 +1309,11 @@ function collectPayload() {
     p.planCode = v('rf_plan');
   }
 
+  if (k === 'esim') {
+    p.country = v('rf_country');
+    p.planId = Number(v('rf_plan'));
+  }
+
   if (k === 'otp') {
     p.serviceId = Number(v('rf_service'));
     p.countryId = Number(v('rf_country'));
@@ -1463,6 +1488,7 @@ async function confirmRedeem() {
     loadProfile();
     loadRedemptions();
     loadOtp();
+    loadEsims();
     loadWalletHistory();
   } catch (e) {
     showQuoteMessage(e.message, true);
@@ -1960,6 +1986,7 @@ document.addEventListener('visibilitychange', () => {
     loadProfile();
     setTimeout(loadProfile, 5000);
     if (otpNumbers.some(n => n.status === 'processing')) loadOtp();
+    if (esimItems.some(n => n.status === 'processing')) loadEsims();
     loadWalletHistory();
   }
 });
@@ -2308,6 +2335,171 @@ function closeOfferwall() {
   byId('owFrame').src = 'about:blank';
   loadProfile();
   setTimeout(loadProfile, 8000);
+}
+
+
+/* ---------- eSIM ---------- */
+
+var esimItems = [];
+var esimTimer = null;
+var esimSig = '';
+
+async function loadEsimDestinations() {
+  const sel = byId('rf_country');
+  if (!sel) return;
+
+  try {
+    const r = await fetch('/api/app?route=esim-destinations', { cache: 'no-store' });
+    const d = await r.json();
+
+    if (!d.success || !d.destinations || !d.destinations.length) {
+      sel.innerHTML = '<option value="">' + esc(d.error || 'No destinations available') + '</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select destination</option>' +
+      d.destinations.map(x => '<option value="' + esc(x.code) + '">' + esc(x.name) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load destinations</option>';
+  }
+}
+
+async function loadEsimPlans() {
+  const sel = byId('rf_plan');
+  const country = byId('rf_country');
+  if (!sel || !country) return;
+
+  resetQuote();
+
+  if (!country.value) {
+    sel.innerHTML = '<option value="">Select a destination first</option>';
+    return;
+  }
+
+  sel.innerHTML = '<option value="">Loading packages...</option>';
+
+  try {
+    const r = await fetch('/api/app?route=esim-plans&country=' + encodeURIComponent(country.value));
+    const d = await r.json();
+
+    if (!d.success || !d.plans || !d.plans.length) {
+      sel.innerHTML = '<option value="">No packages available</option>';
+      return;
+    }
+
+    sel.innerHTML = '<option value="">Select a package</option>' +
+      d.plans.map(p => '<option value="' + esc(p.plan_id) + '">' + esc(p.label) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">Could not load packages</option>';
+  }
+}
+
+async function loadEsims() {
+  try {
+    const r = await fetch('/api/app?route=esim-list', { cache: 'no-store' });
+    const d = await r.json();
+    if (d.success) {
+      const sig = JSON.stringify(d.esims || []);
+      esimItems = d.esims || [];
+      if (sig !== esimSig) {
+        esimSig = sig;
+        renderEsims();
+      }
+    }
+  } catch (e) {}
+  scheduleEsims();
+}
+
+function scheduleEsims() {
+  clearTimeout(esimTimer);
+  const waiting = esimItems.some(n => n.status === 'processing');
+  const page = byId('marketplacePage');
+  const onMarket = page && page.classList.contains('active-page');
+  if (waiting && onMarket && !document.hidden) esimTimer = setTimeout(loadEsims, 8000);
+}
+
+function renderEsims() {
+  const box = byId('esimBox');
+  if (!box) return;
+
+  const list = esimItems.filter(n => n.status === 'processing' || n.status === 'completed' || n.status === 'refunded');
+
+  if (!list.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = '<div class="card"><div class="card-title">🌍 My eSIMs</div>' +
+    list.map(n => {
+      const i = esimItems.indexOf(n);
+      let body = '';
+
+      if (n.status === 'refunded') {
+        body = '<div style="color:#6b7280;font-weight:600;">↩️ This order failed and was refunded.</div>';
+      } else if (n.status === 'processing') {
+        body = '<div style="font-weight:600;">⏳ Preparing your eSIM...</div>';
+      } else if (n.lpa) {
+        body =
+          '<div style="color:#6b7280;font-size:13px;margin:6px 0;">On your phone: Settings → Mobile data / Cellular → Add eSIM. Scan the QR code from another screen, or enter the details by hand.</div>' +
+          '<div class="btn tap" style="margin-top:8px;" onclick="toggleEsimQr(' + i + ')">Show / hide QR code</div>' +
+          '<div id="qr_' + i + '" style="display:flex;justify-content:center;margin:10px 0;"></div>' +
+          '<div class="btn tap" style="margin-top:8px;" onclick="copyEsim(' + i + ', \'lpa\')">Copy install code</div>' +
+          (n.smdp ? '<div class="btn tap" style="margin-top:8px;" onclick="copyEsim(' + i + ', \'smdp\')">Copy SM-DP+ address</div>' : '') +
+          (n.code ? '<div class="btn tap" style="margin-top:8px;" onclick="copyEsim(' + i + ', \'code\')">Copy activation code</div>' : '') +
+          '<div class="btn tap" style="margin-top:8px;" onclick="installEsimIphone(' + i + ')">Install on iPhone (iOS 17.4+)</div>' +
+          '<div style="color:#b45309;font-size:12px;margin-top:8px;">Keep these details private. Anyone with them can use your eSIM.</div>';
+      } else {
+        body = '<div style="font-weight:600;">Ready. Loading your details...</div>';
+      }
+
+      return '<div style="border-top:1px solid #f1f1f1;padding-top:10px;margin-top:10px;">' +
+        '<div style="font-weight:700;">' + esc(n.label) + '</div>' + body + '</div>';
+    }).join('') + '</div>';
+}
+
+function copyEsim(i, what) {
+  const n = esimItems[i];
+  if (!n) return;
+  const value = what === 'lpa' ? n.lpa : (what === 'smdp' ? n.smdp : n.code);
+  if (!value) return;
+  copyText(value);
+  showToast('✅ Copied');
+}
+
+function loadQrLib(cb) {
+  if (window.QRCode) return cb();
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = cb;
+  s.onerror = () => showToast('Could not load the QR tool. Use the install code instead.');
+  document.head.appendChild(s);
+}
+
+function toggleEsimQr(i) {
+  const n = esimItems[i];
+  const el = byId('qr_' + i);
+  if (!n || !el) return;
+
+  if (el.getAttribute('data-on')) {
+    el.innerHTML = '';
+    el.removeAttribute('data-on');
+    return;
+  }
+
+  loadQrLib(() => {
+    el.innerHTML = '';
+    new QRCode(el, { text: n.lpa, width: 220, height: 220 });
+    el.setAttribute('data-on', '1');
+  });
+}
+
+function installEsimIphone(i) {
+  const n = esimItems[i];
+  if (!n || !n.lpa) return;
+  const url = 'https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=' + encodeURIComponent(n.lpa);
+  const wa = window.Telegram && window.Telegram.WebApp;
+  if (wa && wa.openLink) wa.openLink(url);
+  else window.open(url, '_blank');
 }
 
 /* ---------- Toast ---------- */
