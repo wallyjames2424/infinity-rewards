@@ -393,3 +393,99 @@ export async function cancelOtp(reference) {
     return { ok: false, message: 'Could not reach the provider' };
   }
 }
+
+
+/* ---------------- eSIM ---------------- */
+
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+export async function esimDestinations() {
+  try {
+    return await cached('esimdest', 300000, async () => {
+      const r = await pfFetch('/api/esim/plans/', { headers: authHeaders() });
+      const list = r.json && (r.json.destinations || r.json.results);
+      if (!Array.isArray(list) || !list.length) throw new Error('none');
+      return list
+        .map(d => ({ code: String(d.country_code || d.code || d.slug || ''), name: String(d.name || d.country_code || '') }))
+        .filter(d => d.code);
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+export async function esimPlans(country) {
+  return cached('esimplans:' + country, 120000, async () => {
+    const r = await pfFetch('/api/esim/plans/?country=' + encodeURIComponent(country), { headers: authHeaders() });
+    const list = r.json && r.json.plans;
+    if (!Array.isArray(list)) throw new Error('Could not load eSIM plans');
+    return list
+      .map(x => ({
+        plan_id: Number(x.plan_id),
+        name: String(x.name || ''),
+        data: String(x.data || ''),
+        validity: String(x.validity_days || x.days || x.validity || x.duration || x.validity_period || ''),
+        price: Number(x.price),
+        list_price: Number(x.list_price || x.price)
+      }))
+      .filter(x => x.plan_id > 0 && x.price > 0);
+  });
+}
+
+function mapEsim(o) {
+  const st = String((o && o.state) || '').toLowerCase();
+  const a = (o && o.activation) || null;
+  let state = 'provisioning';
+  if (st === 'ready' || st === 'activated' || st === 'expired') state = 'ready';
+  else if (st === 'failed' || st === 'refunded') state = 'failed';
+
+  return {
+    state,
+    esim_id: o && o.esim_id ? String(o.esim_id) : null,
+    activation: a
+      ? {
+          lpa: String(a.lpa || ''),
+          smdp_address: String(a.smdp_address || ''),
+          activation_code: String(a.activation_code || '')
+        }
+      : null
+  };
+}
+
+// Safe to repeat: the same request_id can never charge twice.
+export async function orderEsim(planId, requestId) {
+  const body = JSON.stringify({ request_id: requestId, plan_id: Number(planId) });
+  const waits = [0, 1000, 2000];
+
+  for (let i = 0; i < waits.length; i++) {
+    if (waits[i]) await sleep(waits[i]);
+    try {
+      const r = await pfFetch('/api/esim/order/', { method: 'POST', headers: authHeaders(), body }, 25000);
+      const j = r.json || {};
+      const code = String(j.error_code || '');
+
+      if (String(j.status).toUpperCase() === 'SUCCESS' && j.order) return mapEsim(j.order);
+
+      if ((r.status === 409 && code === 'ORDER_IN_PROGRESS') || r.status === 429) continue;
+      if (r.status >= 500 && code !== 'ORDER_FAILED') continue;
+
+      if (code === 'ORDER_FAILED' || (r.status >= 400 && r.status < 500)) {
+        return { state: 'failed', message: j.message || code || 'Order failed' };
+      }
+    } catch (e) {
+      // timeout: try again with the same request_id
+    }
+  }
+  return { state: 'pending' };
+}
+
+export async function getEsim(esimId) {
+  try {
+    const r = await pfFetch('/api/esim/esims/?id=' + encodeURIComponent(esimId), { headers: authHeaders() }, 15000);
+    const o = r.json && r.json.esim;
+    if (!o) return { state: 'unknown' };
+    return mapEsim(o);
+  } catch (e) {
+    return { state: 'unknown' };
+  }
+}

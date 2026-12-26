@@ -4,6 +4,7 @@ import * as orders from './_orders.js';
 import { adminOtpProbe } from './_otpprobe.js';
 import * as otp from './_otp.js';
 import { offerwallHook } from './_offerwall.js';
+import * as esim from './_esim.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
 
@@ -72,6 +73,9 @@ const ROUTES = {
   'wallet-history': wallet.walletHistory,
   'fx': wallet.fxInfo,
   'hook-bachs': wallet.bachsWebhook,
+  'esim-destinations': esim.esimDestinationsRoute,
+  'esim-plans': esim.esimPlansRoute,
+  'esim-list': esim.esimList,
   'hook-offerwall': offerwallHook
 };
 

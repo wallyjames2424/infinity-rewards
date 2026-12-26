@@ -3,7 +3,7 @@ import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { priceOrder, splitPayment } from './_pricing.js';
 import { debitCoins, creditCoins, walletAdjust, refundRedemption } from './_wallet.js';
-import { deliver, purchaseOtp } from './_peyflex.js';
+import { deliver, purchaseOtp, orderEsim } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -38,8 +38,8 @@ export default async function handler(req, res) {
     if (!priced.ok) return res.status(400).json({ success: false, error: priced.error });
 
     const autoOn = String(settings.peyflex_auto_enabled).trim() === 'true' && !!process.env.PEYFLEX_API_TOKEN;
-    if (priced.kind === 'otp' && !autoOn) {
-      return res.status(400).json({ success: false, error: 'Virtual numbers are not available right now.' });
+    if ((priced.kind === 'otp' || priced.kind === 'esim') && !autoOn) {
+      return res.status(400).json({ success: false, error: 'This service is not available right now.' });
     }
 
     const rate = Math.max(num(settings, 'coins_per_naira', 100), 0.0001);
@@ -140,6 +140,49 @@ export default async function handler(req, res) {
       if (split.coins > 0) await creditCoins(user.id, split.coins);
       if (split.wallet > 0) await walletAdjust(user.id, split.wallet, 'refund', null, 'Order not saved');
       throw insertError || new Error('Could not save the order');
+    }
+
+    if (priced.kind === 'esim') {
+      const requestId = 'ir-esim-' + row.id;
+      const withId = Object.assign({}, row.details, { request_id: requestId });
+
+      await supabase.from('redemptions').update({ status: 'processing', details: withId }).eq('id', row.id);
+
+      const o = await orderEsim(priced.meta.plan_id, requestId);
+
+      if (o.state === 'ready' || o.state === 'provisioning') {
+        const upd = { details: Object.assign({}, withId, { esim_id: o.esim_id }) };
+        if (o.state === 'ready') {
+          upd.status = 'completed';
+          upd.provider_status = 'delivered';
+          upd.processed_at = new Date().toISOString();
+          upd.details.activation = o.activation;
+        } else {
+          upd.provider_status = 'provisioning';
+        }
+        upd.provider_reference = o.esim_id;
+        await supabase.from('redemptions').update(upd).eq('id', row.id);
+
+        return res.status(200).json({
+          success: true,
+          message: o.state === 'ready'
+            ? '✅ Your eSIM is ready. Open My eSIMs below to install it.'
+            : '⏳ Preparing your eSIM. It will appear in My eSIMs in a few seconds.'
+        });
+      }
+
+      if (o.state === 'failed') {
+        await refundRedemption(row, o.message || 'Provider failed');
+        return res.status(502).json({
+          success: false,
+          error: 'We could not complete this eSIM order. Your payment was returned.'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: '⏳ Your eSIM order is processing. Check My eSIMs shortly.'
+      });
     }
 
     if (priced.kind === 'otp') {

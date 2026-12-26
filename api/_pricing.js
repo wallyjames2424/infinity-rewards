@@ -2,12 +2,12 @@ import { num } from './_settings.js';
 import {
   airtimeNetworks, dataNetworks, dataPlans,
   cableProviders, cablePlans, electricityPlans, verifyCable, verifyMeter,
-  otpServices, otpPrice
+  otpServices, otpPrice, esimDestinations, esimPlans
 } from './_peyflex.js';
 
 export function kindOf(reward) {
   const t = String(reward.type || '').trim().toLowerCase();
-  if (['airtime', 'data', 'cash', 'physical', 'cable', 'electricity', 'otp'].includes(t)) return t;
+  if (['airtime', 'data', 'cash', 'physical', 'cable', 'electricity', 'otp', 'esim'].includes(t)) return t;
   return 'fixed';
 }
 
@@ -20,6 +20,11 @@ function fail(error) {
 }
 
 const PHONE = /^0\d{10}$/;
+
+export function esimSellPrice(plan, markupPct) {
+  const retail = plan.list_price * (1 + (Number(markupPct) || 0) / 100);
+  return Math.max(Math.ceil(Math.round(retail * 100) / 100), Math.ceil(plan.price));
+}
 
 // How much of an order is paid with coins and how much from the wallet.
 export function splitPayment(priced, rate, balCoins, coinsToUse) {
@@ -171,6 +176,25 @@ export async function priceOrder(reward, input, settings) {
     meta.service_name = p.service_name || svc.name;
     meta.country_name = p.country_name;
     label = (p.service_name || svc.name) + ' number (' + p.country_name + ')';
+  } else if (kind === 'esim') {
+    const country = clean(input.country, 60);
+    const dests = await esimDestinations();
+    if (!dests.find(d => d.code === country)) return fail('Choose a destination');
+
+    let plans;
+    try {
+      plans = await esimPlans(country);
+    } catch (e) {
+      return fail('eSIM plans are unavailable right now. Try again shortly.');
+    }
+
+    const plan = plans.find(x => x.plan_id === Math.floor(Number(input.planId)));
+    if (!plan) return fail('That plan is not available');
+
+    naira = esimSellPrice(plan, num(settings, 'esim_markup_percent', 0));
+    meta.plan_id = plan.plan_id;
+    meta.country = country;
+    label = (plan.name || country) + ' eSIM ' + plan.data + (plan.validity ? ' • ' + plan.validity : '');
   } else if (kind === 'cash') {
     const min = num(settings, 'cash_min_naira', 500);
     const max = num(settings, 'cash_max_naira', 5000);

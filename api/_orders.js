@@ -60,7 +60,13 @@ export async function adminOrdersList(req, res) {
           status: r.status,
           kind: (r.details && r.details.kind) || rw.type || '',
           label: (r.details && r.details.label) || rw.name || 'Order',
-          details: r.details || {},
+          details: (() => {
+            const d = Object.assign({}, r.details || {});
+            delete d.activation;
+            delete d.otp_code;
+            delete d.full_text;
+            return d;
+          })(),
           coins_spent: r.coins_spent || 0,
           wallet_paid: Number(r.wallet_paid || 0),
           naira_value: Number(r.naira_value || 0),
