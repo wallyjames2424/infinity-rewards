@@ -1,7 +1,6 @@
 import * as hub from './_hub.js';
 import * as wallet from './_wallet.js';
 import * as orders from './_orders.js';
-import { adminOtpProbe } from './_otpprobe.js';
 import * as otp from './_otp.js';
 import { offerwallHook } from './_offerwall.js';
 import * as esim from './_esim.js';
@@ -62,7 +61,6 @@ const ROUTES = {
   'hub-admin-result': hub.adminHubResult,
   'admin-orders-list': orders.adminOrdersList,
   'admin-orders-update': orders.adminOrdersUpdate,
-  'admin-otp-probe': adminOtpProbe,
   'otp-list': otp.otpList,
   'otp-cancel': otp.otpCancel,
   'otp-countries': otp.otpCountriesRoute,

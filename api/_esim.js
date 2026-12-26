@@ -3,7 +3,7 @@ import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { refundRedemption } from './_wallet.js';
 import { esimSellPrice } from './_pricing.js';
-import { esimDestinations, esimPlans, orderEsim, getEsim } from './_peyflex.js';
+import { esimDestinations, esimPlans, orderEsim, getEsim, rawRequest } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -19,7 +19,18 @@ export async function esimDestinationsRoute(req, res) {
   if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
 
   const list = await esimDestinations();
-  if (!list.length) return fail(res, 502, 'Destinations are unavailable right now. Try again shortly.');
+  if (!list.length) {
+    let why = '';
+    try {
+      const probe = await rawRequest('/api/esim/plans/', 'GET', null);
+      why = String(probe.body).indexOf('Just a moment') !== -1
+        ? ' (the provider is temporarily blocking requests)'
+        : ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
+    } catch (err) {
+      why = ' (' + String(err.message).slice(0, 60) + ')';
+    }
+    return fail(res, 502, 'Destinations unavailable' + why);
+  }
 
   return res.status(200).json({ success: true, destinations: list });
 }
