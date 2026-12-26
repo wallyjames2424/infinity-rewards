@@ -15,14 +15,22 @@ function fail(res, code, error) {
 }
 
 async function reason(path) {
-  try {
-    const probe = await rawRequest(path, 'GET', null);
-    return String(probe.body).indexOf('Just a moment') !== -1
-      ? ' (the provider is temporarily blocking requests)'
-      : ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
-  } catch (err) {
-    return ' (' + String(err.message).slice(0, 60) + ')';
+  const parts = [];
+  const checks = [['plans', path], ['account', '/api/esim/account/']];
+
+  for (const c of checks) {
+    try {
+      const probe = await rawRequest(c[1], 'GET', null);
+      const body = String(probe.body);
+      let status = '';
+      try { status = String(JSON.parse(body).status || ''); } catch (err) {}
+      const blocked = body.indexOf('Just a moment') !== -1;
+      parts.push(c[0] + ': ' + (blocked ? 'blocked' : 'HTTP ' + probe.http_status + (status ? ' ' + status : '')));
+    } catch (err) {
+      parts.push(c[0] + ': ' + String(err.message).slice(0, 30));
+    }
   }
+  return ' (' + parts.join(' • ') + ')';
 }
 
 export async function esimDestinationsRoute(req, res) {
