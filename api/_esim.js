@@ -14,25 +14,31 @@ function fail(res, code, error) {
   return res.status(code).json({ success: false, error });
 }
 
+async function reason(path) {
+  try {
+    const probe = await rawRequest(path, 'GET', null);
+    return String(probe.body).indexOf('Just a moment') !== -1
+      ? ' (the provider is temporarily blocking requests)'
+      : ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
+  } catch (err) {
+    return ' (' + String(err.message).slice(0, 60) + ')';
+  }
+}
+
 export async function esimDestinationsRoute(req, res) {
   const tgUser = verifyTelegram(req);
   if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
 
-  const list = await esimDestinations();
-  if (!list.length) {
-    let why = '';
-    try {
-      const probe = await rawRequest('/api/esim/plans/', 'GET', null);
-      why = String(probe.body).indexOf('Just a moment') !== -1
-        ? ' (the provider is temporarily blocking requests)'
-        : ' (HTTP ' + probe.http_status + ': ' + String(probe.body).replace(/\s+/g, ' ').slice(0, 90) + ')';
-    } catch (err) {
-      why = ' (' + String(err.message).slice(0, 60) + ')';
-    }
-    return fail(res, 502, 'Destinations unavailable' + why);
+  const search = String((req.query && req.query.search) || '').trim().slice(0, 40);
+  const list = await esimDestinations(search);
+
+  if (list === null) {
+    // an empty search is optional, so do not show an error for it
+    if (!search) return res.status(200).json({ success: true, destinations: [], needs_search: true });
+    return fail(res, 502, 'Destinations unavailable' + await reason('/api/esim/plans/?search=' + encodeURIComponent(search)));
   }
 
-  return res.status(200).json({ success: true, destinations: list });
+  return res.status(200).json({ success: true, destinations: list, needs_search: !search && !list.length });
 }
 
 export async function esimPlansRoute(req, res) {
@@ -40,8 +46,7 @@ export async function esimPlansRoute(req, res) {
   if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
 
   const country = String((req.query && req.query.country) || '').trim();
-  const dests = await esimDestinations();
-  if (!dests.find(d => d.code === country)) return fail(res, 400, 'Unknown destination');
+  if (!/^[a-z0-9_-]{2,60}$/i.test(country)) return fail(res, 400, 'Unknown destination');
 
   try {
     const settings = await getSettings();
@@ -56,7 +61,7 @@ export async function esimPlansRoute(req, res) {
       }))
     });
   } catch (e) {
-    return fail(res, 502, 'Could not load plans');
+    return fail(res, 502, 'Could not load plans' + await reason('/api/esim/plans/?country=' + encodeURIComponent(country)));
   }
 }
 

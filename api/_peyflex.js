@@ -399,18 +399,20 @@ export async function cancelOtp(reference) {
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
-export async function esimDestinations() {
+// Returns a list (possibly empty), or null when the provider could not be reached.
+export async function esimDestinations(search) {
+  const q = String(search || '').trim().slice(0, 40);
   try {
-    return await cached('esimdest', 300000, async () => {
-      const r = await pfFetch('/api/esim/plans/', { headers: authHeaders() });
+    return await cached('esimdest:' + q.toLowerCase(), 300000, async () => {
+      const r = await pfFetch('/api/esim/plans/?search=' + encodeURIComponent(q), { headers: authHeaders() });
       const list = r.json && (r.json.destinations || r.json.results);
-      if (!Array.isArray(list) || !list.length) throw new Error('none');
+      if (!Array.isArray(list)) throw new Error('bad response');
       return list
         .map(d => ({ code: String(d.country_code || d.code || d.slug || ''), name: String(d.name || d.country_code || '') }))
         .filter(d => d.code);
     });
   } catch (e) {
-    return [];
+    return null;
   }
 }
 

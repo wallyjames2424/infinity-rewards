@@ -2,7 +2,7 @@ import { num } from './_settings.js';
 import {
   airtimeNetworks, dataNetworks, dataPlans,
   cableProviders, cablePlans, electricityPlans, verifyCable, verifyMeter,
-  otpServices, otpPrice, esimDestinations, esimPlans
+  otpServices, otpPrice, esimPlans
 } from './_peyflex.js';
 
 export function kindOf(reward) {
@@ -178,8 +178,7 @@ export async function priceOrder(reward, input, settings) {
     label = (p.service_name || svc.name) + ' number (' + p.country_name + ')';
   } else if (kind === 'esim') {
     const country = clean(input.country, 60);
-    const dests = await esimDestinations();
-    if (!dests.find(d => d.code === country)) return fail('Choose a destination');
+    if (!/^[a-z0-9_-]{2,60}$/i.test(country)) return fail('Choose a destination');
 
     let plans;
     try {
