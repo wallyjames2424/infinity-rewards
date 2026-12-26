@@ -3,7 +3,7 @@ import { verifyTelegram } from './_verify.js';
 import { getSettings, num } from './_settings.js';
 import { refundRedemption } from './_wallet.js';
 import { esimSellPrice } from './_pricing.js';
-import { esimDestinations, esimPlans, orderEsim, getEsim, rawRequest } from './_peyflex.js';
+import { esimDestinations, esimPlans, orderEsim, getEsim, esimDiagnose } from './_peyflex.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -14,23 +14,12 @@ function fail(res, code, error) {
   return res.status(code).json({ success: false, error });
 }
 
-async function reason(path) {
-  const parts = [];
-  const checks = [['plans', path], ['account', '/api/esim/account/']];
-
-  for (const c of checks) {
-    try {
-      const probe = await rawRequest(c[1], 'GET', null);
-      const body = String(probe.body);
-      let status = '';
-      try { status = String(JSON.parse(body).status || ''); } catch (err) {}
-      const blocked = body.indexOf('Just a moment') !== -1;
-      parts.push(c[0] + ': ' + (blocked ? 'blocked' : 'HTTP ' + probe.http_status + (status ? ' ' + status : '')));
-    } catch (err) {
-      parts.push(c[0] + ': ' + String(err.message).slice(0, 30));
-    }
+async function reason() {
+  try {
+    return ' (' + (await esimDiagnose()) + ')';
+  } catch (err) {
+    return ' (' + String(err.message).slice(0, 60) + ')';
   }
-  return ' (' + parts.join(' • ') + ')';
 }
 
 export async function esimDestinationsRoute(req, res) {
@@ -41,9 +30,7 @@ export async function esimDestinationsRoute(req, res) {
   const list = await esimDestinations(search);
 
   if (list === null) {
-    // an empty search is optional, so do not show an error for it
-    if (!search) return res.status(200).json({ success: true, destinations: [], needs_search: true });
-    return fail(res, 502, 'Destinations unavailable' + await reason('/api/esim/plans/?search=' + encodeURIComponent(search)));
+    return fail(res, 502, 'Destinations unavailable' + await reason());
   }
 
   return res.status(200).json({ success: true, destinations: list, needs_search: !search && !list.length });
@@ -69,7 +56,7 @@ export async function esimPlansRoute(req, res) {
       }))
     });
   } catch (e) {
-    return fail(res, 502, 'Could not load plans' + await reason('/api/esim/plans/?country=' + encodeURIComponent(country)));
+    return fail(res, 502, 'Could not load plans' + await reason());
   }
 }
 

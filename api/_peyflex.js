@@ -15,13 +15,13 @@ function authHeaders() {
 
 const UA = 'InfinityRewards/1.0 (+https://infinity-rewards-sigma.vercel.app)';
 
-async function pfFetchOnce(path, options, timeoutMs) {
+async function pfFetchOnce(path, options, timeoutMs, baseUrl) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || 15000);
   try {
     const opts = Object.assign({}, options, { signal: ctrl.signal });
     opts.headers = Object.assign({ 'User-Agent': UA, Accept: 'application/json' }, (options && options.headers) || {});
-    const r = await fetch(base() + path, opts);
+    const r = await fetch((baseUrl || base()) + path, opts);
     const text = await r.text();
     let json = null;
     try { json = JSON.parse(text); } catch (e) {}
@@ -399,12 +399,65 @@ export async function cancelOtp(reference) {
 
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
+// The eSIM service may live at a different address than the other services.
+// PEYFLEX_ESIM_BASE (optional) pins it; otherwise the app finds the one that answers.
+const ESIM_BASES = [
+  'https://client.peyflex.com.ng',
+  'https://client.peyflex.com.ng/esim',
+  'https://esim.peyflex.com.ng',
+  'https://api.peyflex.com.ng'
+];
+let esimBaseFound = null;
+
+async function esimFetch(path, options, timeoutMs) {
+  const configured = (process.env.PEYFLEX_ESIM_BASE || '').trim().replace(/\/$/, '');
+  const bases = configured ? [configured] : (esimBaseFound ? [esimBaseFound] : ESIM_BASES);
+  let last = null;
+
+  for (const b of bases) {
+    try {
+      const r = await pfFetchOnce(path, options, timeoutMs, b);
+      if (r.json) {
+        if (!configured) esimBaseFound = b;
+        return r;
+      }
+      last = r;
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+    }
+  }
+
+  if (esimBaseFound && !configured) esimBaseFound = null; // re-discover next time
+  if (last) return last;
+  throw new Error('eSIM service not reachable');
+}
+
+export async function esimDiagnose() {
+  const configured = (process.env.PEYFLEX_ESIM_BASE || '').trim().replace(/\/$/, '');
+  const bases = configured ? [configured] : ESIM_BASES;
+  const parts = [];
+
+  for (const b of bases) {
+    const name = b.replace('https://', '');
+    try {
+      const r = await pfFetchOnce('/api/esim/account/', { headers: authHeaders() }, 8000, b);
+      parts.push(name + ': HTTP ' + r.status + (r.json && r.json.status ? ' ' + r.json.status : ''));
+    } catch (e) {
+      parts.push(name + ': no answer');
+    }
+  }
+  return parts.join(' • ');
+}
+
 // Returns a list (possibly empty), or null when the provider could not be reached.
 export async function esimDestinations(search) {
   const q = String(search || '').trim().slice(0, 40);
   try {
     return await cached('esimdest:' + q.toLowerCase(), 300000, async () => {
-      const r = await pfFetch('/api/esim/plans/?search=' + encodeURIComponent(q), { headers: authHeaders() });
+      const r = await esimFetch(
+        '/api/esim/plans/?page=1&page_size=200' + (q ? '&search=' + encodeURIComponent(q) : ''),
+        { headers: authHeaders() }
+      );
       const list = r.json && (r.json.destinations || r.json.results);
       if (!Array.isArray(list)) throw new Error('bad response');
       return list
@@ -418,7 +471,7 @@ export async function esimDestinations(search) {
 
 export async function esimPlans(country) {
   return cached('esimplans:' + country, 120000, async () => {
-    const r = await pfFetch('/api/esim/plans/?country=' + encodeURIComponent(country), { headers: authHeaders() });
+    const r = await esimFetch('/api/esim/plans/?country=' + encodeURIComponent(country), { headers: authHeaders() });
     const list = r.json && r.json.plans;
     if (!Array.isArray(list)) throw new Error('Could not load eSIM plans');
     return list
@@ -426,7 +479,7 @@ export async function esimPlans(country) {
         plan_id: Number(x.plan_id),
         name: String(x.name || ''),
         data: String(x.data || ''),
-        validity: String(x.validity_days || x.days || x.validity || x.duration || x.validity_period || ''),
+        validity: String(x.validity_days || x.days || x.validity || x.duration || x.duration_days || x.period || x.validity_period || ''),
         price: Number(x.price),
         list_price: Number(x.list_price || x.price)
       }))
@@ -462,11 +515,15 @@ export async function orderEsim(planId, requestId) {
   for (let i = 0; i < waits.length; i++) {
     if (waits[i]) await sleep(waits[i]);
     try {
-      const r = await pfFetch('/api/esim/order/', { method: 'POST', headers: authHeaders(), body }, 25000);
+      const r = await esimFetch('/api/esim/order/', { method: 'POST', headers: authHeaders(), body }, 25000);
       const j = r.json || {};
       const code = String(j.error_code || '');
 
       if (String(j.status).toUpperCase() === 'SUCCESS' && j.order) return mapEsim(j.order);
+
+      if (!r.json && r.status === 404) {
+        return { state: 'failed', message: 'eSIM service address not found' };
+      }
 
       if ((r.status === 409 && code === 'ORDER_IN_PROGRESS') || r.status === 429) continue;
       if (r.status >= 500 && code !== 'ORDER_FAILED') continue;
@@ -483,7 +540,7 @@ export async function orderEsim(planId, requestId) {
 
 export async function getEsim(esimId) {
   try {
-    const r = await pfFetch('/api/esim/esims/?id=' + encodeURIComponent(esimId), { headers: authHeaders() }, 15000);
+    const r = await esimFetch('/api/esim/esims/?id=' + encodeURIComponent(esimId), { headers: authHeaders() }, 15000);
     const o = r.json && r.json.esim;
     if (!o) return { state: 'unknown' };
     return mapEsim(o);
