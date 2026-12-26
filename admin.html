@@ -9,16 +9,25 @@
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
 body{background:#f8f6f1;color:#1f2937;padding:16px;padding-bottom:60px}
 h1{color:#ff7a00;font-size:24px;margin-bottom:4px}
-.sub{color:#6b7280;font-size:13px;margin-bottom:16px}
-.row{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
-.key{font-weight:700;font-size:14px;margin-bottom:8px;word-break:break-all}
+.sub{color:#6b7280;font-size:13px;margin-bottom:16px;line-height:1.9}
+a{color:#2563eb;font-size:14px}
+details{background:#fff;border-radius:16px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.06);overflow:hidden}
+summary{padding:14px;font-weight:800;font-size:16px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'▾';float:right;color:#9ca3af}
+details[open] summary::after{content:'▴'}
+.body{padding:0 14px 8px}
+.item{border-top:1px solid #f1f1f1;padding:12px 0}
+.label{font-weight:700;font-size:14px}
+.key{font-size:11px;color:#9ca3af;margin:2px 0 8px;word-break:break-all}
 .line{display:flex;gap:8px}
 input,select{flex:1;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font-size:15px;min-width:0}
 button{background:#ff7a00;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px}
+button.red{background:#dc2626}
 button:disabled{opacity:.5}
-h2{font-size:16px;margin:20px 0 8px}
-a{color:#2563eb;font-size:14px}
-#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9;font-weight:600}
+.note{font-size:12px;color:#6b7280;padding:0 14px 12px}
+.notset input{background:#fffaf0;border-style:dashed}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9;font-weight:600;max-width:90%}
 </style>
 </head>
 <body>
@@ -26,28 +35,28 @@ a{color:#2563eb;font-size:14px}
 <div id="msg"></div>
 
 <h1>⚙️ Admin Panel</h1>
+<div class="sub">
+<a href="/">← Back to app</a> · <a href="/tokenomics.html">📊 Tokenomics</a><br>
+<a href="/admin-orders.html">📦 Orders</a> · <a href="/admin-hub.html">📰 Daily Hub</a>
+</div>
 
-<div class="sub"><a href="/">← Back to app</a> · <a href="/tokenomics.html">📊 Tokenomics</a></div>
-<h2>Settings</h2>
 <div id="list">Loading...</div>
 
-<h2>Add new setting</h2>
-<div class="row">
-  <div class="line" style="margin-bottom:8px">
-    <input id="newKey" placeholder="key (e.g. daily_ad_limit)">
-  </div>
-  <div class="line">
+<details>
+<summary>➕ Add a new setting</summary>
+<div class="body">
+  <div class="line" style="margin:8px 0"><input id="newKey" placeholder="key (e.g. daily_ad_limit)"></div>
+  <div class="line" style="margin-bottom:12px">
     <input id="newValue" placeholder="value">
     <button onclick="addSetting()">Add</button>
   </div>
 </div>
+</details>
 
 <script>
 const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
-
-const realFetch = window.fetch.bind(window);
 
 function api(url, opts) {
   opts = opts || {};
@@ -56,7 +65,7 @@ function api(url, opts) {
     opts.headers,
     { 'x-telegram-init-data': tg?.initData || '' }
   );
-  return realFetch(url, opts).then(r => r.json());
+  return fetch(url, opts).then(r => r.json());
 }
 
 function showMsg(text) {
@@ -66,25 +75,103 @@ function showMsg(text) {
   setTimeout(() => { el.style.display = 'none'; }, 4000);
 }
 
-function makeRow(key, value) {
-  const row = document.createElement('div');
-  row.className = 'row';
+const BOOL = 'bool';
+
+const GROUPS = [
+  { title: '💰 Earning', note: 'How many coins users earn.', keys: {
+    ad_reward_coins: 'Coins earned per ad',
+    daily_ad_limit: 'Ads each user can watch per day',
+    xp_per_checkin: 'XP for the daily check-in',
+    coins_per_naira: 'Coins per ₦1 (100 means 10,000 coins = ₦100)'
+  }},
+  { title: '🤝 Referrals', keys: {
+    referral_bonus: 'Bonus coins per qualified referral',
+    referral_xp: 'XP per qualified referral',
+    referral_goal: 'Referral goal (progress bar)',
+    referral_activation_ads: 'Ads a friend must watch to qualify',
+    referral_link_base: 'Referral link base (https://t.me/yourbot/app)'
+  }},
+  { title: '📢 Popup ads (Monetag)', keys: {
+    popup_ads_enabled: ['Popup ads on', BOOL],
+    popup_ad_gap_minutes: 'Minutes between popup ads',
+    popup_ad_max_per_session: 'Maximum popup ads per visit',
+    popup_ad_first_delay_seconds: 'Seconds before the first popup ad'
+  }},
+  { title: '🛒 Purchase limits', keys: {
+    airtime_min_naira: 'Airtime minimum (₦)',
+    airtime_max_naira: 'Airtime maximum (₦)',
+    electricity_min_naira: 'Electricity minimum (₦)',
+    electricity_max_naira: 'Electricity maximum (₦)',
+    cash_min_naira: 'Cash voucher minimum (₦)',
+    cash_max_naira: 'Cash voucher maximum (₦)',
+    daily_redeem_limit_naira: 'Daily limit for coin-paid purchases (₦)'
+  }},
+  { title: '💵 Wallet & deposits', keys: {
+    deposit_fee_percent: 'Deposit fee (%)',
+    deposit_min_naira: 'Minimum deposit (₦)',
+    deposit_max_naira: 'Maximum deposit (₦)',
+    deposit_methods: 'Payment methods (NGN_BANK_TRANSFER,NGN_OPAY)',
+    app_url: 'App link users return to after paying'
+  }},
+  { title: '🔌 Services', keys: {
+    peyflex_auto_enabled: ['Automatic delivery (airtime, data, cable, electricity, numbers, eSIM)', BOOL],
+    esim_markup_percent: 'eSIM markup on retail price (%)'
+  }},
+  { title: '🎯 Offerwall', keys: {
+    offerwall_enabled: ['Offerwall on', BOOL],
+    offerwall_public_key: 'Offerwall public key',
+    offerwall_max_coins: 'Hold any single offer above this many coins'
+  }},
+  { title: '🔥 Daily Hub', keys: {
+    hub_enabled: ['Daily Hub on', BOOL],
+    hub_sports_enabled: ['Booking codes on', BOOL],
+    hub_daily_bonus_coins: 'Daily bonus coins',
+    hub_disclaimer: 'Disclaimer text'
+  }},
+  { title: '📞 Contact', keys: {
+    contact_whatsapp: 'WhatsApp number',
+    contact_telegram: 'Telegram username',
+    contact_email: 'Email address',
+    contact_message: 'Message above the contact buttons'
+  }}
+];
+
+const KNOWN = {};
+GROUPS.forEach(g => Object.keys(g.keys).forEach(k => { KNOWN[k] = true; }));
+
+// settings from older versions that the app no longer reads
+const OLD = ['popup_provider', 'networks', 'minimum_redemption', 'services_enabled'];
+
+let values = {};
+let armed = null;
+
+function labelOf(def) { return Array.isArray(def) ? def[0] : def; }
+function isBool(def, value) { return (Array.isArray(def) && def[1] === BOOL) || value === 'true' || value === 'false'; }
+
+function makeItem(key, def, exists, removable) {
+  const value = exists ? String(values[key]) : '';
+  const item = document.createElement('div');
+  item.className = 'item' + (exists ? '' : ' notset');
+
+  const label = document.createElement('div');
+  label.className = 'label';
+  label.textContent = def ? labelOf(def) : key;
 
   const k = document.createElement('div');
   k.className = 'key';
-  k.textContent = key;
+  k.textContent = key + (exists ? '' : ' • not set yet, save to create');
 
   const line = document.createElement('div');
   line.className = 'line';
 
   let input;
-  if (value === 'true' || value === 'false') {
+  if (isBool(def, value)) {
     input = document.createElement('select');
     ['true', 'false'].forEach(v => {
       const o = document.createElement('option');
       o.value = v;
-      o.textContent = v;
-      if (v === value) o.selected = true;
+      o.textContent = v === 'true' ? 'On' : 'Off';
+      if (v === (value || 'false')) o.selected = true;
       input.appendChild(o);
     });
   } else {
@@ -92,25 +179,66 @@ function makeRow(key, value) {
     input.value = value;
   }
 
-  const btn = document.createElement('button');
-  btn.textContent = 'Save';
-  btn.onclick = async () => {
-    btn.disabled = true;
+  const save = document.createElement('button');
+  save.textContent = 'Save';
+  save.onclick = async () => {
+    save.disabled = true;
     try {
       const r = await api('/api/admin-settings', {
         method: 'POST',
         body: JSON.stringify({ key: key, value: input.value })
       });
       showMsg(r.success ? '✅ Saved' : (r.error || 'Failed'));
+      if (r.success) { values[key] = input.value; item.classList.remove('notset'); }
     } catch (e) {
       showMsg(e.message);
     }
-    btn.disabled = false;
+    save.disabled = false;
   };
 
-  line.append(input, btn);
-  row.append(k, line);
-  return row;
+  line.append(input, save);
+
+  if (removable) {
+    const del = document.createElement('button');
+    del.className = 'red';
+    del.textContent = 'Delete';
+    del.onclick = async () => {
+      if (armed !== key) {
+        armed = key;
+        del.textContent = 'Tap again';
+        return;
+      }
+      armed = null;
+      const r = await api('/api/app?route=admin-settings-delete', {
+        method: 'POST',
+        body: JSON.stringify({ key: key })
+      });
+      showMsg(r.success ? '🗑️ Deleted' : (r.error || 'Failed'));
+      if (r.success) load();
+    };
+    line.append(del);
+  }
+
+  item.append(label, k, line);
+  return item;
+}
+
+function makeGroup(title, note, open) {
+  const d = document.createElement('details');
+  if (open) d.open = true;
+  const s = document.createElement('summary');
+  s.textContent = title;
+  d.appendChild(s);
+  if (note) {
+    const n = document.createElement('div');
+    n.className = 'note';
+    n.textContent = note;
+    d.appendChild(n);
+  }
+  const body = document.createElement('div');
+  body.className = 'body';
+  d.appendChild(body);
+  return { d, body };
 }
 
 async function load() {
@@ -121,8 +249,23 @@ async function load() {
       list.textContent = 'Access denied: ' + (res.error || 'unknown');
       return;
     }
+
+    values = {};
+    res.settings.forEach(s => { values[s.key] = s.value; });
     list.innerHTML = '';
-    res.settings.forEach(s => list.appendChild(makeRow(s.key, String(s.value))));
+
+    GROUPS.forEach((g, i) => {
+      const grp = makeGroup(g.title, g.note, i === 0);
+      Object.keys(g.keys).forEach(k => grp.body.appendChild(makeItem(k, g.keys[k], k in values, false)));
+      list.appendChild(grp.d);
+    });
+
+    const other = Object.keys(values).filter(k => !KNOWN[k]).sort();
+    if (other.length) {
+      const grp = makeGroup('🗂️ Other and old settings', 'Settings the app panel does not group. The old ones are no longer used by the app and are safe to delete. If unsure, leave them.', false);
+      other.forEach(k => grp.body.appendChild(makeItem(k, null, true, true)));
+      list.appendChild(grp.d);
+    }
   } catch (e) {
     list.textContent = 'Error: ' + e.message;
   }
@@ -131,19 +274,13 @@ async function load() {
 async function addSetting() {
   const key = document.getElementById('newKey').value.trim();
   const value = document.getElementById('newValue').value;
-
-  if (!key) {
-    showMsg('Key is required');
-    return;
-  }
+  if (!key) { showMsg('Key is required'); return; }
 
   const r = await api('/api/admin-settings', {
     method: 'POST',
     body: JSON.stringify({ key: key, value: value })
   });
-
   showMsg(r.success ? '✅ Added' : (r.error || 'Failed'));
-
   if (r.success) {
     document.getElementById('newKey').value = '';
     document.getElementById('newValue').value = '';

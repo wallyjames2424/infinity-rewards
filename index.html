@@ -331,6 +331,11 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="earn-reward" id="xpRewardText">—</div>
 </div>
 
+<div class="earn-row" id="sponsoredSoon">
+<div class="tile-ic g-purple">📢</div>
+<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div>
+</div>
+
 
 </div>
 
@@ -1005,13 +1010,14 @@ function buildFields(item) {
   }
 
   if (k === 'esim') {
-    setTimeout(loadEsimDestinations, 50);
+    setTimeout(initEsimSearch, 50);
     return '<div style="color:#6b7280;font-size:13px;margin-bottom:8px;">Data-only travel eSIM. Your phone must support eSIM. An eSIM cannot be cancelled once bought.</div>' +
+      fieldBlock('rf_search', 'Search destination', inputBox('rf_search', 'text', 'Type a country, e.g. France')) +
       fieldBlock(
         'rf_country',
         'Destination',
         '<select id="rf_country" style="' + INPUT_STYLE + '" onchange="loadEsimPlans()">' +
-        '<option value="">Loading destinations...</option></select>'
+        '<option value="">Type a country above</option></select>'
       ) +
       fieldBlock(
         'rf_plan',
@@ -2255,23 +2261,52 @@ var esimItems = [];
 var esimTimer = null;
 var esimSig = '';
 
-async function loadEsimDestinations() {
+var esimSearchTimer = null;
+
+function initEsimSearch() {
+  const input = byId('rf_search');
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    clearTimeout(esimSearchTimer);
+    const q = input.value.trim();
+    const sel = byId('rf_country');
+    resetQuote();
+
+    if (q.length < 2) {
+      if (sel) sel.innerHTML = '<option value="">Type a country above</option>';
+      const plan = byId('rf_plan');
+      if (plan) plan.innerHTML = '<option value="">Select a destination first</option>';
+      return;
+    }
+    esimSearchTimer = setTimeout(() => loadEsimDestinations(q), 400);
+  });
+
+  loadEsimDestinations('');
+}
+
+async function loadEsimDestinations(q) {
   const sel = byId('rf_country');
   if (!sel) return;
 
   try {
-    const r = await fetch('/api/app?route=esim-destinations', { cache: 'no-store' });
+    const r = await fetch('/api/app?route=esim-destinations&search=' + encodeURIComponent(q || ''), { cache: 'no-store' });
     const d = await r.json();
 
-    if (!d.success || !d.destinations || !d.destinations.length) {
-      sel.innerHTML = '<option value="">' + esc(d.error || 'No destinations available') + '</option>';
+    if (!d.success) {
+      sel.innerHTML = '<option value="">' + esc(d.error || 'Could not search') + '</option>';
+      return;
+    }
+
+    if (!d.destinations || !d.destinations.length) {
+      sel.innerHTML = '<option value="">' + (q ? 'No match. Try another name' : 'Type a country above') + '</option>';
       return;
     }
 
     sel.innerHTML = '<option value="">Select destination</option>' +
       d.destinations.map(x => '<option value="' + esc(x.code) + '">' + esc(x.name) + '</option>').join('');
   } catch (e) {
-    sel.innerHTML = '<option value="">Could not load destinations</option>';
+    sel.innerHTML = '<option value="">Could not search</option>';
   }
 }
 
