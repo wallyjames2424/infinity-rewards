@@ -58,6 +58,7 @@ const ROUTES = {
   'hub-ack18': hub.hubAck18,
   'hub-react': hub.hubReact,
   'hub-claim': hub.hubClaim,
+  'hub-vip-buy': hub.hubVipBuy,
   'hub-admin-list': hub.adminHubList,
   'hub-admin-post': hub.adminHubPost,
   'hub-admin-result': hub.adminHubResult,

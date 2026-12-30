@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { verifyTelegram } from './_verify.js';
 import { requireAdmin } from './_admin.js';
 import { getSettings, num } from './_settings.js';
+import { walletAdjust } from './_wallet.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -33,6 +34,79 @@ async function getUser(tgUser) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+const PLANS = { monthly: 1, quarterly: 3, annual: 12 };
+const isVip = u => !!u.vip_until && new Date(u.vip_until) > new Date();
+
+// Active codes first (the free ones on top), settled codes after. Locked codes never leave the server.
+async function visiblePosts(user, settings) {
+  const { data, error } = await supabase
+    .from('hub_posts').select('*').neq('status', 'archived')
+    .order('created_at', { ascending: false }).limit(12);
+  if (error) throw error;
+  const all = data || [];
+  const free = Math.max(0, Math.floor(num(settings, 'hub_free_codes', 2)));
+  const vip = isVip(user);
+  return [...all.filter(p => p.status === 'active'), ...all.filter(p => p.status !== 'active')]
+    .map((p, i) => (vip || p.status !== 'active' || i < free) ? p
+      : { ...p, code: null, details: null, odds: null, locked: true });
+}
+
+async function weekStats() {
+  const since = new Date(Date.now() - 6 * 864e5).toISOString().split('T')[0];
+  const { data, error } = await supabase
+    .from('hub_posts').select('status').neq('status', 'archived').gte('match_date', since);
+  if (error) throw error;
+  const rows = data || [];
+  return {
+    total: rows.length,
+    won: rows.filter(r => r.status === 'won').length,
+    lost: rows.filter(r => r.status === 'lost').length
+  };
+}
+
+export async function hubVipBuy(req, res) {
+  try {
+    if (req.method !== 'POST') return fail(res, 405, 'POST only');
+    const tgUser = verifyTelegram(req);
+    if (!tgUser || !tgUser.id) return fail(res, 401, 'Unauthorized');
+
+    const plan = String((req.body || {}).plan || '');
+    if (!PLANS[plan]) return fail(res, 400, 'Unknown plan');
+    const settings = await getSettings();
+    const price = num(settings, 'vip_price_' + plan, 0);
+    if (price <= 0) return fail(res, 400, 'This plan is not available');
+    if (price !== Number(req.body.price)) return fail(res, 400, 'Price changed, please reopen the Hub');
+
+    const user = await getUser(tgUser);
+    if (!user) return fail(res, 404, 'User not found');
+    if (!user.adult_confirmed) return fail(res, 403, 'Please confirm you are 18+');
+    if (user.vip_until === undefined) return fail(res, 500, 'VIP is not set up yet');
+
+    const until = new Date(isVip(user) ? user.vip_until : Date.now());
+    until.setMonth(until.getMonth() + PLANS[plan]);
+
+    try {
+      await walletAdjust(user.id, -price, 'vip', null, 'VIP ' + plan);
+    } catch (e) {
+      if (e.message === 'INSUFFICIENT_WALLET') return fail(res, 400, 'Not enough money in your wallet. Add money first.');
+      throw e;
+    }
+
+    // only update if VIP date is unchanged, so a double tap cannot charge twice
+    let q = supabase.from('user_profiles').update({ vip_until: until.toISOString() }).eq('id', user.id);
+    q = user.vip_until ? q.eq('vip_until', user.vip_until) : q.is('vip_until', null);
+    const { data, error } = await q.select().maybeSingle();
+    if (error || !data) {
+      await walletAdjust(user.id, price, 'vip_refund', null, 'VIP not activated');
+      return fail(res, 409, 'Could not activate VIP, you were refunded');
+    }
+    return res.status(200).json({ success: true, vip_until: data.vip_until });
+  } catch (error) {
+    console.error('hub-vip-buy error:', error);
+    return fail(res, 500, error.message);
+  }
 }
 
 async function withCounts(posts, userId) {
@@ -70,6 +144,7 @@ async function withCounts(posts, userId) {
     details: p.details,
     match_date: p.match_date,
     status: p.status,
+    locked: !!p.locked,
     created_at: p.created_at,
     counts: counts[p.id],
     my_reaction: mine[p.id] || null
@@ -142,15 +217,12 @@ export async function hubFeed(req, res) {
 
     // codes are never sent until the user has confirmed 18+
     if (sportsEnabled && user.adult_confirmed) {
-      const { data: posts, error } = await supabase
-        .from('hub_posts')
-        .select('*')
-        .neq('status', 'archived')
-        .order('created_at', { ascending: false })
-        .limit(12);
-
-      if (error) throw error;
-      out.posts = await withCounts(posts || [], user.id);
+      out.posts = await withCounts(await visiblePosts(user, settings), user.id);
+      out.week = await weekStats();
+      out.vip_until = isVip(user) ? user.vip_until : null;
+      out.plans = Object.keys(PLANS)
+        .map(id => ({ id, price: num(settings, 'vip_price_' + id, 0) }))
+        .filter(p => p.price > 0);
     }
 
     return res.status(200).json(out);
@@ -212,6 +284,9 @@ export async function hubReact(req, res) {
     if (postError) throw postError;
     if (!post) return fail(res, 404, 'Post not found');
     if (post.status !== 'active') return fail(res, 400, 'Reactions are closed for this post');
+
+    const allowed = (await visiblePosts(user, await getSettings())).find(p => p.id === post.id);
+    if (!allowed || allowed.locked) return fail(res, 403, 'This code is for VIP members');
 
     const { data: existing, error: existingError } = await supabase
       .from('hub_reactions')
