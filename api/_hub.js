@@ -147,7 +147,7 @@ export async function hubFeed(req, res) {
         .select('*')
         .neq('status', 'archived')
         .order('created_at', { ascending: false })
-        .limit(2);
+        .limit(12);
 
       if (error) throw error;
       out.posts = await withCounts(posts || [], user.id);

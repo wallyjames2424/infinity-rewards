@@ -4,6 +4,7 @@ import * as orders from './_orders.js';
 import * as otp from './_otp.js';
 import { offerwallHook } from './_offerwall.js';
 import * as esim from './_esim.js';
+import { picksHook } from './_picks.js';
 import { adminSettingsDelete } from './_adminsettings.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
@@ -76,7 +77,8 @@ const ROUTES = {
   'esim-destinations': esim.esimDestinationsRoute,
   'esim-plans': esim.esimPlansRoute,
   'esim-list': esim.esimList,
-  'hook-offerwall': offerwallHook
+  'hook-offerwall': offerwallHook,
+  'hook-picks': picksHook
 };
 
 async function readRaw(req) {
