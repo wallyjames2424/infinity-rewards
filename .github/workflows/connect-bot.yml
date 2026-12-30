@@ -1,0 +1,17 @@
+name: Connect bot
+on:
+  workflow_dispatch:
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SECRET: ${{ secrets.PICKS_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "Add the PICKS_WEBHOOK_SECRET secret first"; exit 1; fi
+          result=$(curl -sS "https://api.telegram.org/bot$TOKEN/setWebhook" \
+            --data-urlencode "url=https://infinity-rewards-sigma.vercel.app/api/app?route=hook-picks" \
+            --data-urlencode "secret_token=$SECRET")
+          echo "$result"
+          echo "$result" | grep -q '"ok":true'
