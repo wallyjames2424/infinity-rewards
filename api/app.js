@@ -4,6 +4,7 @@ import * as orders from './_orders.js';
 import * as otp from './_otp.js';
 import { offerwallHook } from './_offerwall.js';
 import * as esim from './_esim.js';
+import * as tasks from './_tasks.js';
 import { picksHook } from './_picks.js';
 import { adminSettingsDelete } from './_adminsettings.js';
 import { verifyTelegram } from './_verify.js';
@@ -78,6 +79,12 @@ const ROUTES = {
   'esim-destinations': esim.esimDestinationsRoute,
   'esim-plans': esim.esimPlansRoute,
   'esim-list': esim.esimList,
+  'tasks-list': tasks.tasksList,
+  'tasks-start': tasks.tasksStart,
+  'tasks-claim': tasks.tasksClaim,
+  'tasks-admin-list': tasks.tasksAdminList,
+  'tasks-admin-save': tasks.tasksAdminSave,
+  'tasks-admin-delete': tasks.tasksAdminDelete,
   'hook-offerwall': offerwallHook,
   'hook-picks': picksHook
 };
