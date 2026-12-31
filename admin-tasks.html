@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sponsored Tasks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif}
+body{background:#f8f6f1;color:#1f2937;padding:16px;padding-bottom:60px}
+h1{color:#ff7a00;font-size:24px;margin-bottom:4px}
+h2{font-size:16px;margin:20px 0 8px}
+.sub{font-size:13px;margin-bottom:12px}
+a{color:#2563eb}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,textarea{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font-size:16px}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;color:#fff;background:#ff7a00}
+button.red{background:#dc2626}
+button.grey{background:#6b7280}
+button.green{background:#16a34a}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.two{display:flex;gap:8px}
+.two>div{flex:1}
+.title{font-weight:800;font-size:16px}
+.meta{color:#6b7280;font-size:13px;margin-top:4px;line-height:1.5;word-break:break-all}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#dcfce7;color:#15803d}
+.badge.off{background:#e5e7eb;color:#4b5563}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9;font-weight:600;max-width:90%}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<h1>📢 Sponsored Tasks</h1>
+<div class="sub"><a href="/">← Back to app</a> · <a href="/admin.html">⚙️ Settings</a></div>
+
+<div class="card">
+<div class="meta">Users open the link, wait, then claim the coins once. The app cannot check that they really did the task, so keep rewards small. Turn the whole feature off with the setting <strong>tasks_enabled</strong>.</div>
+</div>
+
+<h2 id="formTitle">New task</h2>
+<div class="card">
+<input type="hidden" id="f_id">
+<label for="f_title">Title</label>
+<input id="f_title" placeholder="e.g. Join our partner channel">
+<label for="f_desc">Short description (optional)</label>
+<input id="f_desc" placeholder="e.g. Open the link and stay a few seconds">
+<label for="f_url">Link (must start with https://)</label>
+<input id="f_url" placeholder="https://...">
+<div class="two">
+<div><label for="f_reward">Reward (coins)</label><input id="f_reward" type="number" inputmode="numeric" value="50"></div>
+<div><label for="f_wait">Wait (seconds)</label><input id="f_wait" type="number" inputmode="numeric" value="15"></div>
+</div>
+<div class="two">
+<div><label for="f_max">Max claims (optional)</label><input id="f_max" type="number" inputmode="numeric" placeholder="no limit"></div>
+<div><label for="f_sort">Order (small shows first)</label><input id="f_sort" type="number" inputmode="numeric" value="0"></div>
+</div>
+<div class="row">
+<button id="saveBtn" onclick="saveTask()">Save task</button>
+<button class="grey" onclick="resetForm()">Clear</button>
+</div>
+</div>
+
+<h2>Your tasks</h2>
+<div id="list">Loading...</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let tasks = [];
+let armed = null;
+
+function api(route, payload) {
+  const options = payload === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  };
+  options.headers = Object.assign({}, options.headers, { 'x-telegram-init-data': tg?.initData || '' });
+  return fetch('/api/app?route=' + route, options).then(r => r.json());
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function showMsg(t) {
+  const el = document.getElementById('msg');
+  el.textContent = t;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function val(id) { return document.getElementById(id).value; }
+function setVal(id, v) { document.getElementById(id).value = v == null ? '' : v; }
+
+function resetForm() {
+  ['f_id', 'f_title', 'f_desc', 'f_url', 'f_max'].forEach(id => setVal(id, ''));
+  setVal('f_reward', 50);
+  setVal('f_wait', 15);
+  setVal('f_sort', 0);
+  document.getElementById('formTitle').textContent = 'New task';
+}
+
+async function load() {
+  const list = document.getElementById('list');
+  try {
+    const d = await api('tasks-admin-list');
+    if (!d.success) { list.textContent = 'Access denied: ' + (d.error || ''); return; }
+    tasks = d.tasks || [];
+    if (!tasks.length) { list.textContent = 'No tasks yet.'; return; }
+
+    list.innerHTML = tasks.map((t, i) => `
+      <div class="card">
+        <div class="title">${esc(t.title)} <span class="badge ${t.active ? '' : 'off'}">${t.active ? 'On' : 'Hidden'}</span></div>
+        ${t.description ? '<div class="meta">' + esc(t.description) + '</div>' : ''}
+        <div class="meta">${esc(t.url)}</div>
+        <div class="meta">+${t.reward_coins} coins • wait ${t.wait_seconds}s • ${t.max_claims ? 'max ' + t.max_claims : 'no limit'} • started ${t.stats.started} • claimed ${t.stats.claimed}</div>
+        <div class="row">
+          <button onclick="edit(${i})">Edit</button>
+          <button class="grey" onclick="toggle(${i})">${t.active ? 'Hide' : 'Show'}</button>
+          <button class="red" onclick="del(${i})">${armed === t.id ? 'Tap again to delete' : 'Delete'}</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    list.textContent = 'Error: ' + e.message;
+  }
+}
+
+function edit(i) {
+  const t = tasks[i];
+  setVal('f_id', t.id);
+  setVal('f_title', t.title);
+  setVal('f_desc', t.description);
+  setVal('f_url', t.url);
+  setVal('f_reward', t.reward_coins);
+  setVal('f_wait', t.wait_seconds);
+  setVal('f_max', t.max_claims);
+  setVal('f_sort', t.sort_order);
+  document.getElementById('formTitle').textContent = 'Edit task #' + t.id;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function send(payload) {
+  const d = await api('tasks-admin-save', payload);
+  showMsg(d.success ? '✅ Saved' : (d.error || 'Failed'));
+  return d.success;
+}
+
+async function saveTask() {
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  const existing = tasks.find(t => String(t.id) === val('f_id'));
+  const ok = await send({
+    id: val('f_id'),
+    title: val('f_title'),
+    description: val('f_desc'),
+    url: val('f_url'),
+    reward_coins: val('f_reward'),
+    wait_seconds: val('f_wait'),
+    max_claims: val('f_max'),
+    sort_order: val('f_sort'),
+    active: existing ? existing.active : true
+  });
+  btn.disabled = false;
+  if (ok) { resetForm(); load(); }
+}
+
+async function toggle(i) {
+  const t = tasks[i];
+  const ok = await send(Object.assign({}, t, { active: !t.active }));
+  if (ok) load();
+}
+
+async function del(i) {
+  const t = tasks[i];
+  if (armed !== t.id) { armed = t.id; load(); return; }
+  armed = null;
+  const d = await api('tasks-admin-delete', { id: t.id });
+  showMsg(d.success ? '🗑️ Deleted' : (d.error || 'Failed'));
+  load();
+}
+
+load();
+</script>
+</body>
+</html>

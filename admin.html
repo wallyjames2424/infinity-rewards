@@ -37,7 +37,7 @@ button:disabled{opacity:.5}
 <h1>⚙️ Admin Panel</h1>
 <div class="sub">
 <a href="/">← Back to app</a> · <a href="/tokenomics.html">📊 Tokenomics</a><br>
-<a href="/admin-orders.html">📦 Orders</a> · <a href="/admin-hub.html">📰 Daily Hub</a>
+<a href="/admin-orders.html">📦 Orders</a> · <a href="/admin-hub.html">📰 Daily Hub</a> · <a href="/admin-tasks.html">📢 Sponsored Tasks</a>
 </div>
 
 <div id="list">Loading...</div>
@@ -133,6 +133,9 @@ const GROUPS = [
     vip_price_monthly: 'Monthly price (₦, 0 hides it)',
     vip_price_quarterly: 'Quarterly price (₦, 0 hides it)',
     vip_price_annual: 'Annual price (₦, 0 hides it)'
+  }},
+  { title: '📢 Sponsored tasks', keys: {
+    tasks_enabled: ['Sponsored tasks on', BOOL]
   }},
   { title: '📞 Contact', keys: {
     contact_whatsapp: 'WhatsApp number',

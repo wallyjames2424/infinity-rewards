@@ -331,10 +331,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="earn-reward" id="xpRewardText">—</div>
 </div>
 
-<div class="earn-row" id="sponsoredSoon">
-<div class="tile-ic g-purple">📢</div>
-<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div>
-</div>
+<div id="tasksBox"></div>
 
 
 </div>
@@ -462,7 +459,7 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <p>Member status: <strong id="memberStatus">—</strong></p>
 <p style="margin-top:6px;">Wallet balance: <strong id="profileWallet">—</strong></p>
 <div id="adminLink" style="display:none;margin-top:12px;">
-<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a>
+<a href="/admin.html" style="color:#ff7a00;font-weight:700;">⚙️ Open Admin Panel</a><br><br><a href="/admin-hub.html" style="color:#ff7a00;font-weight:700;">📰 Manage Daily Hub</a><br><br><a href="/admin-orders.html" style="color:#ff7a00;font-weight:700;">📦 Manage Orders</a><br><br><a href="/admin-tasks.html" style="color:#ff7a00;font-weight:700;">📢 Manage Sponsored Tasks</a>
 </div>
 </div>
 
@@ -793,6 +790,7 @@ function showPage(page) {
   });
 
   if (page === 'hubPage') loadHub();
+  if (page === 'earnPage') loadTasks();
   if (page === 'marketplacePage') { loadOtp(); loadEsims(); loadWalletHistory(); }
   maybeShowPopupAd(page);
 }
@@ -1950,6 +1948,7 @@ document.addEventListener('visibilitychange', () => {
     setTimeout(loadProfile, 5000);
     if (otpNumbers.some(n => n.status === 'processing')) loadOtp();
     if (esimItems.some(n => n.status === 'processing')) loadEsims();
+    loadTasks();
     loadWalletHistory();
   }
 });
@@ -2493,6 +2492,129 @@ function installEsimIphone(i) {
   if (wa && wa.openLink) wa.openLink(url);
   else window.open(url, '_blank');
 }
+
+/* ---------- Sponsored tasks ---------- */
+
+var taskItems = [];
+
+async function loadTasks() {
+  try {
+    const r = await fetch('/api/app?route=tasks-list', { cache: 'no-store' });
+    const d = await r.json();
+    if (d.success) {
+      taskItems = (d.tasks || []).map(t => Object.assign(t, { _deadline: Date.now() + (t.seconds_left || 0) * 1000 }));
+    }
+  } catch (e) {}
+  renderTasks();
+}
+
+function renderTasks() {
+  const box = byId('tasksBox');
+  if (!box) return;
+
+  if (!taskItems.length) {
+    box.innerHTML =
+      '<div class="earn-row"><div class="tile-ic g-purple">📢</div>' +
+      '<div class="earn-info"><div class="earn-t">Sponsored Tasks</div><div class="earn-s">Coming soon</div></div></div>';
+    return;
+  }
+
+  box.innerHTML = '<div class="card"><div class="card-title">📢 Sponsored tasks</div>' +
+    taskItems.map((t, i) => {
+      let btn;
+      if (t.status === 'claimed') {
+        btn = '<div class="btn" style="opacity:.7;margin-top:10px;">✅ Done</div>';
+      } else if (t.status === 'started') {
+        const left = Math.max(0, Math.ceil((t._deadline - Date.now()) / 1000));
+        btn = left > 0
+          ? '<div class="btn" style="opacity:.7;margin-top:10px;">Claim in <span class="taskLeft" data-i="' + i + '">' + left + '</span>s</div>' +
+            '<div class="tap" style="text-align:center;margin-top:8px;color:#ff7a00;font-weight:700;" onclick="startTask(' + i + ')">Open the link again</div>'
+          : '<div class="btn primary tap" style="margin-top:10px;" onclick="claimTask(' + i + ')">Claim ' + fmt(t.reward) + ' coins</div>';
+      } else {
+        btn = '<div class="btn primary tap" style="margin-top:10px;" onclick="startTask(' + i + ')">Start task</div>';
+      }
+
+      return '<div style="border-top:1px solid #f1f1f1;padding-top:10px;margin-top:10px;">' +
+        '<div class="row-between"><div style="font-weight:700;">' + esc(t.title) + '</div>' +
+        '<div class="earn-reward">+' + fmt(t.reward) + '</div></div>' +
+        (t.description ? '<div style="color:#6b7280;font-size:13px;margin-top:2px;">' + esc(t.description) + '</div>' : '') +
+        btn + '</div>';
+    }).join('') + '</div>';
+}
+
+async function startTask(i) {
+  const t = taskItems[i];
+  if (!t) return;
+
+  try {
+    const r = await fetch('/api/app?route=tasks-start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: t.id })
+    });
+    const d = await r.json();
+
+    if (!d.success) {
+      showToast(d.error || 'Could not start the task');
+      loadTasks();
+      return;
+    }
+
+    t.status = 'started';
+    t._deadline = Date.now() + (d.seconds_left || 0) * 1000;
+    renderTasks();
+
+    const wa = window.Telegram && window.Telegram.WebApp;
+    if (wa && wa.openLink) wa.openLink(d.url);
+    else window.open(d.url, '_blank');
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+async function claimTask(i) {
+  const t = taskItems[i];
+  if (!t) return;
+
+  try {
+    const r = await fetch('/api/app?route=tasks-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: t.id })
+    });
+    const d = await r.json();
+
+    if (!d.success) {
+      showToast(d.error || 'Could not claim');
+      loadTasks();
+      return;
+    }
+
+    showToast('✅ +' + fmt(d.coins) + ' coins added');
+    t.status = 'claimed';
+    renderTasks();
+    loadProfile();
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+setInterval(() => {
+  const spans = document.querySelectorAll('.taskLeft');
+  if (!spans.length) return;
+  let finished = false;
+  spans.forEach(sp => {
+    const t = taskItems[Number(sp.getAttribute('data-i'))];
+    if (!t) return;
+    const left = Math.max(0, Math.ceil((t._deadline - Date.now()) / 1000));
+    sp.textContent = left;
+    if (left <= 0) finished = true;
+  });
+  if (finished) renderTasks();
+}, 1000);
+
+renderTasks();
+loadTasks();
 
 /* ---------- Toast ---------- */
 
