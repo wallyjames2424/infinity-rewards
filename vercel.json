@@ -8,5 +8,11 @@
       "source": "/api/hooks/offerwall",
       "destination": "/api/app?route=hook-offerwall"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/app?route=cron-daily",
+      "schedule": "0 5 * * *"
+    }
   ]
 }
