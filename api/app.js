@@ -6,6 +6,7 @@ import { offerwallHook } from './_offerwall.js';
 import * as esim from './_esim.js';
 import * as tasks from './_tasks.js';
 import { picksHook } from './_picks.js';
+import { dailyPicks } from './_daily.js';
 import { adminSettingsDelete } from './_adminsettings.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
@@ -86,7 +87,8 @@ const ROUTES = {
   'tasks-admin-save': tasks.tasksAdminSave,
   'tasks-admin-delete': tasks.tasksAdminDelete,
   'hook-offerwall': offerwallHook,
-  'hook-picks': picksHook
+  'hook-picks': picksHook,
+  'cron-daily': dailyPicks
 };
 
 async function readRaw(req) {
