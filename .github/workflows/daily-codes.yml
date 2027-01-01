@@ -1,7 +1,5 @@
 name: Daily picks
 on:
-  schedule:
-    - cron: '0 6 * * *'   # 7am Nigeria time
   workflow_dispatch:       # lets you run it manually
 jobs:
   picks:
