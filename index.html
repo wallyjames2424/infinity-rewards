@@ -179,6 +179,8 @@ body{background:#f8f6f1 linear-gradient(180deg,#ffeedd 0,#f8f6f1 300px) no-repea
 <div class="top-icon">🔔</div>
 </div>
 
+<div id="vipHomeBtn" class="btn primary tap" style="display:none;margin-bottom:12px;" onclick="showPage('hub')"></div>
+
 <div class="hero-card">
 <div class="hero-top">
 <div>
@@ -1733,7 +1735,7 @@ function vipCardHtml(d) {
     `<div class="btn primary tap" style="margin-top:8px;" onclick="buyVip('${p.id}', ${p.price})">${names[p.id]}: ₦${fmt(p.price)}</div>`).join('');
   if (!until && !buttons && !d.admin) return '';
   return `<div class="card"><div class="card-title">👑 VIP: all codes</div>
-    ${until ? '<div style="font-weight:700;">Active until ' + esc(until) + '</div>' : '<div style="color:var(--muted);font-size:13px;">Paid from your wallet. Wins are not guaranteed.</div>'}
+    ${until ? '<div style="font-weight:700;">Active until ' + esc(until) + '</div>' : '<div style="color:var(--muted);font-size:13px;">Paid from your wallet.</div>'}
     ${d.admin ? '<div style="font-size:13px;font-weight:700;margin-top:6px;">🛠 Admin view: all codes are unlocked for you.' + (buttons ? '' : ' No VIP prices are set yet.') + '</div>' : ''}
     ${buttons}</div>`;
 }
@@ -2689,5 +2691,23 @@ function showToast(message) {
 </div>
 <div id="toast"></div>
 
+<script>
+async function loadVipHome() {
+  const btn = document.getElementById('vipHomeBtn');
+  try {
+    const d = await hubCall('vip-status');
+    const left = d.vip_until ? Math.ceil((new Date(d.vip_until) - Date.now()) / 864e5) : 0;
+    const show = d.success && d.on_sale && left <= 3;
+    btn.textContent = left > 0 ? '👑 VIP ends in ' + left + ' day' + (left > 1 ? 's' : '') + ': renew' : '👑 Upgrade to VIP';
+    btn.style.display = show ? '' : 'none';
+  } catch (e) {}
+}
+const showPageBeforeVip = showPage;
+showPage = function (page) {
+  showPageBeforeVip.apply(this, arguments);
+  if (page === 'home') loadVipHome();
+};
+setTimeout(loadVipHome, 2000);
+</script>
 </body>
 </html>

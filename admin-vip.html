@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIP Members</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;background:#f7f5f0;color:#1c2230;margin:0;padding:16px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+input,select,button{font-size:16px;padding:12px;border-radius:10px;border:1px solid #ddd;width:100%;box-sizing:border-box;margin-top:8px}
+button{background:#ff7a00;color:#fff;border:0;font-weight:700}
+</style>
+</head>
+<body>
+<a href="/admin.html">← Admin</a>
+<h2>👑 VIP Members</h2>
+<div class="card">
+  <b>Give or remove VIP (no charge)</b>
+  <input id="who" placeholder="@username or Telegram ID">
+  <select id="months">
+    <option value="1">Add 1 month</option>
+    <option value="3">Add 3 months</option>
+    <option value="12">Add 1 year</option>
+    <option value="0">Remove VIP</option>
+  </select>
+  <button onclick="save()">Save</button>
+</div>
+<div id="list">Loading…</div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+async function call(route, body) {
+  const headers = { 'x-telegram-init-data': tg?.initData || '' };
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('/api/app?route=' + route, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers });
+  return r.json();
+}
+async function load() {
+  const list = document.getElementById('list');
+  const d = await call('vip-admin-list');
+  if (!d.success) { list.textContent = d.error || 'Could not load'; return; }
+  list.textContent = d.members.length ? '' : 'No VIP members yet.';
+  for (const m of d.members) {
+    const until = new Date(m.vip_until);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.textContent = (m.first_name || 'User') + (m.username ? ' @' + m.username : '') + ' • ID ' + m.telegram_id +
+      (until > new Date() ? ' • active until ' : ' • expired ') + until.toDateString();
+    list.append(card);
+  }
+}
+async function save() {
+  const who = document.getElementById('who').value;
+  const months = Number(document.getElementById('months').value);
+  if (!confirm('Apply this change to ' + who + '?')) return;
+  const d = await call('vip-admin-set', { who, months });
+  alert(d.success ? 'Saved' : d.error);
+  if (d.success) load();
+}
+load();
+</script>
+</body>
+</html>
