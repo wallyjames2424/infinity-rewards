@@ -99,12 +99,15 @@ async function run() {
     await send(format(name, slip));
 }
 
+import { sendVipReminders } from './_vip.js';
+
 // Called by the Vercel timer each morning
 export async function dailyPicks(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ success: false });
   }
+  await sendVipReminders().catch(e => console.error('vip reminders:', e.message));
   await run();
   return res.status(200).json({ success: true });
 }

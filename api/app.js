@@ -7,6 +7,7 @@ import * as esim from './_esim.js';
 import * as tasks from './_tasks.js';
 import { picksHook } from './_picks.js';
 import { dailyPicks } from './_daily.js';
+import { vipStatus, vipAdminList, vipAdminSet } from './_vip.js';
 import { adminSettingsDelete } from './_adminsettings.js';
 import { verifyTelegram } from './_verify.js';
 import { dataNetworks, dataPlans, cableProviders, cablePlans } from './_peyflex.js';
@@ -88,7 +89,10 @@ const ROUTES = {
   'tasks-admin-delete': tasks.tasksAdminDelete,
   'hook-offerwall': offerwallHook,
   'hook-picks': picksHook,
-  'cron-daily': dailyPicks
+  'cron-daily': dailyPicks,
+  'vip-status': vipStatus,
+  'vip-admin-list': vipAdminList,
+  'vip-admin-set': vipAdminSet
 };
 
 async function readRaw(req) {
