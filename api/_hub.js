@@ -38,6 +38,7 @@ async function getUser(tgUser) {
 
 const PLANS = { monthly: 1, quarterly: 3, annual: 12 };
 const isVip = u => !!u.vip_until && new Date(u.vip_until) > new Date();
+const isAdmin = u => (process.env.ADMIN_TELEGRAM_IDS || '').split(',').map(s => s.trim()).includes(String(u.telegram_id));
 
 // Active codes first (the free ones on top), settled codes after. Locked codes never leave the server.
 async function visiblePosts(user, settings) {
@@ -47,7 +48,7 @@ async function visiblePosts(user, settings) {
   if (error) throw error;
   const all = data || [];
   const free = Math.max(0, Math.floor(num(settings, 'hub_free_codes', 2)));
-  const vip = isVip(user);
+  const vip = isVip(user) || isAdmin(user);
   return [...all.filter(p => p.status === 'active'), ...all.filter(p => p.status !== 'active')]
     .map((p, i) => (vip || p.status !== 'active' || i < free) ? p
       : { ...p, code: null, details: null, odds: null, locked: true });
@@ -219,6 +220,7 @@ export async function hubFeed(req, res) {
     if (sportsEnabled && user.adult_confirmed) {
       out.posts = await withCounts(await visiblePosts(user, settings), user.id);
       out.week = await weekStats();
+      out.admin = isAdmin(user);
       out.vip_until = isVip(user) ? user.vip_until : null;
       out.plans = Object.keys(PLANS)
         .map(id => ({ id, price: num(settings, 'vip_price_' + id, 0) }))
@@ -283,7 +285,7 @@ export async function hubReact(req, res) {
 
     if (postError) throw postError;
     if (!post) return fail(res, 404, 'Post not found');
-    if (post.status !== 'active') return fail(res, 400, 'Reactions are closed for this post');
+    if (post.status === 'archived') return fail(res, 400, 'Reactions are closed for this post');
 
     const allowed = (await visiblePosts(user, await getSettings())).find(p => p.id === post.id);
     if (!allowed || allowed.locked) return fail(res, 403, 'This code is for VIP members');
