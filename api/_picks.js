@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
-const BOOKS = { sportybet: 'SportyBet', bet9ja: 'Bet9ja', msport: 'MSport' };
+const BOOKS = { sportybet: 'SportyBet', bet9ja: 'Bet9ja', msport: 'MSport', 'football.com': 'Football.com', footballdotcom: 'Football.com', football: 'Football.com' };
 const HELP = 'Send one code per line:\nbookmaker code odds note\nExample:\nsportybet ABC123 2.15 2 odds A';
 
 async function reply(chatId, text) {
