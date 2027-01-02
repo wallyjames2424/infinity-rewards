@@ -1666,7 +1666,7 @@ async function loadHub() {
 
 function hubCardHtml(p, i) {
   const cls = p.status === 'won' ? ' won' : (p.status === 'lost' ? ' lost' : '');
-  const locked = p.status !== 'active';
+  const locked = p.status === 'archived';
   const date = p.match_date
     ? new Date(p.match_date + 'T00:00:00').toLocaleDateString(undefined, {
         weekday: 'long', month: 'short', day: 'numeric'
@@ -1731,9 +1731,10 @@ function vipCardHtml(d) {
   const until = d.vip_until ? new Date(d.vip_until).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const buttons = (d.plans || []).map(p =>
     `<div class="btn primary tap" style="margin-top:8px;" onclick="buyVip('${p.id}', ${p.price})">${names[p.id]}: ₦${fmt(p.price)}</div>`).join('');
-  if (!until && !buttons) return '';
+  if (!until && !buttons && !d.admin) return '';
   return `<div class="card"><div class="card-title">👑 VIP: all codes</div>
     ${until ? '<div style="font-weight:700;">Active until ' + esc(until) + '</div>' : '<div style="color:var(--muted);font-size:13px;">Paid from your wallet. Wins are not guaranteed.</div>'}
+    ${d.admin ? '<div style="font-size:13px;font-weight:700;margin-top:6px;">🛠 Admin view: all codes are unlocked for you.' + (buttons ? '' : ' No VIP prices are set yet.') + '</div>' : ''}
     ${buttons}</div>`;
 }
 
@@ -1856,6 +1857,23 @@ async function confirmAge18() {
   }
 }
 
+function reactionPop(key) {
+  const [face, text] = { won: ['🥳', 'Congratulations!'], cut: ['😢', 'Sorry about that one'], following: ['😉', 'You are following'] }[key];
+  const pop = document.createElement('div');
+  pop.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;pointer-events:none;overflow:hidden';
+  pop.innerHTML = '<div style="background:#fff;color:#222;border-radius:24px;padding:22px 34px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:72px">' + face + '</div><b>' + text + '</b></div>';
+  pop.firstChild.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'scale(1)' }], 400);
+  if (key === 'won') for (let n = 0; n < 40; n++) {
+    const c = document.createElement('span');
+    c.textContent = ['🎉', '🎊', '✨', '🏆'][n % 4];
+    c.style.cssText = 'position:absolute;top:-30px;font-size:24px;left:' + Math.random() * 100 + '%';
+    pop.appendChild(c);
+    c.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(110vh) rotate(360deg)' }], { duration: 1200 + Math.random() * 800, fill: 'forwards' });
+  }
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 1900);
+}
+
 async function reactToPost(i, key) {
   const p = hubPosts[i];
   if (!p || hubBusy) return;
@@ -1869,6 +1887,7 @@ async function reactToPost(i, key) {
     }
     hubPosts[i] = d.post;
     renderHub();
+    if (d.post.my_reaction === key) reactionPop(key);
   } catch (e) {
     showToast(e.message);
   } finally {
